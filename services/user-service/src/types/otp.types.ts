@@ -4,7 +4,7 @@ export interface OtpRecord {
 }
 
 export interface SendOtpEmailPayload {
-  email : string,
-  otp : number,
-  expiresInMinutes : number
+  email: string;
+  otp: string;
+  expiresInMinutes: number;
 }

@@ -13,7 +13,8 @@ export class UserRepository implements IUserRepository {
     return UserModel.create({
       fullName: data.fullName,
       email: data.email,
-      passwordHashed: data.passwordHash
+      passwordHashed: data.passwordHash,
+      emailVerified : data.emailVerified ?? false
     });
   }
   async markEmailVerified(id: string): Promise<IUserDocument | null> {

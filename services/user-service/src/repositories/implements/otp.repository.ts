@@ -20,7 +20,7 @@ export class OtpRespository implements IOtpRepository {
 
   async getOtp(email: string): Promise<OtpRecord | null> {
     const data = await this.redis.hgetall(this.otpkey(email));
-    if (!data.otp) {
+    if (!data.otpHash) {
       return null;
     }
     return {

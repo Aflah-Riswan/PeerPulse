@@ -1,12 +1,26 @@
 import z from "zod";
 
+const emailSchema = z.string().trim().email("Invalid Email address");
+
+export const requestOtpSchema = z.object({
+  email: emailSchema
+});
+
+export const verifyOtpSchema = z.object({
+  email: emailSchema,
+  otp: z
+    .string()
+    .trim()
+    .regex(/^\d{6}$/, "OTP must be a 6-digit number")
+});
+
 export const registerUserSchema = z.object({
   fullName: z
     .string()
     .trim()
     .min(2, "Full Name must be includes atleast 2 letters")
     .max(100, "Full Name Must be at most 100 letters"),
-  email: z.email("Invalid Email"),
+  email: emailSchema,
   password: z
     .string()
     .min(6, "Password should be contains atleast 6")

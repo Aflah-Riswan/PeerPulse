@@ -1,9 +1,15 @@
 import z from "zod";
-import { registerUserSchema } from "../validators/auth.validators.js";
+import {
+  registerUserSchema,
+  requestOtpSchema,
+  verifyOtpSchema
+} from "../validators/auth.validators.js";
 import { UserRole } from "../types/user.types.js";
 import { IUserDocument } from "../models/user.models.js";
 
 export type RegisterUserDto = z.infer<typeof registerUserSchema>;
+export type RequestOtpDto = z.infer<typeof requestOtpSchema>;
+export type VerifyOtpDto = z.infer<typeof verifyOtpSchema>;
 
 export interface UserResponseDto {
   id: string;
