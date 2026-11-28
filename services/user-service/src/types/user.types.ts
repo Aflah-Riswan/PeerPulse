@@ -40,7 +40,7 @@ export interface IUser {
   passwordHashed: string;
   authProvider: AuthProvider;
   providerId: string;
-  roles: string;
+  roles: UserRole;
   emailVerified: boolean;
 
   fullName: string;
@@ -68,4 +68,11 @@ export interface IUser {
 
   createdAt: Date;
   updatedAt: Date;
+}
+
+export interface CreateUserInput {
+  fullName: string;
+  email: string;
+  passwordHash: string;
+  emailVerified: boolean;
 }
