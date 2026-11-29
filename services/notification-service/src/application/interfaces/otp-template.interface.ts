@@ -1,4 +1,4 @@
-import type { OtpEmailData } from "../entities/email-message.entity.js";
+import type { OtpEmailData } from "../../domain/entities/email-message.entity.js";
 
 
 export interface RenderedEmailTemplate {
