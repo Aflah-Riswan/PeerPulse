@@ -8,6 +8,8 @@ import {
 } from "../../dtos/auth.dtos.js";
 import { loginSchema } from "../../validators/auth.validators.js";
 
+import { AppError } from "../../errors/app-errors.js";
+
 export class AuthController implements IAuthController {
   constructor(private readonly authService: IAuthService) {}
 
@@ -80,4 +82,22 @@ export class AuthController implements IAuthController {
       next(error)
     }
   };
+  refreshToken= async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const { refreshToken } = req.body as { refreshToken?: string}
+
+      const data = await this.authService.refreshAccessToken(refreshToken as string);
+
+      if (!refreshToken || typeof refreshToken !== "string" || !refreshToken.trim()) {
+        throw new AppError("Refresh token is required", 400);
+      }
+      res.status(200).json({
+        success: true,
+        message: "Access token refreshed successfully",
+        data,
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
 }

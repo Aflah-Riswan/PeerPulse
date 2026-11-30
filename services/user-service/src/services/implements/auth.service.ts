@@ -3,6 +3,7 @@ import crypto from "crypto";
 import {
   LoginResponseDto,
   LoginUserDto,
+  RefreshTokenResponseDto,
   RegisterUserDto,
   RequestOtpDto,
   toUserResponseDto,
@@ -141,5 +142,20 @@ export class AuthService implements IAuthService {
       refreshToken : tokens.refreshToken
     }
   }
- 
+ async refreshAccessToken(refreshToken: string): Promise<RefreshTokenResponseDto> {
+   const payload = await this.tokenService.verifyRefreshToken(refreshToken)
+   const user = await this.userRepository.findById(payload.userId)
+   if(!user){
+    throw new AppError("User not found", 404);
+   }
+   const tokens = this.tokenService.generateTokens({
+      userId: user._id.toString(),
+      email: user.email,
+      role: user.roles,
+    });
+
+    return {
+      accessToken: tokens.accessToken,
+    };
+ }
 }

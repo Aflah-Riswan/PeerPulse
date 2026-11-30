@@ -5,3 +5,8 @@ export const AUTH_CONSTANTS = {
   EMAIL_VERIFIED_TTL_SECONDS: 15 * 60,
   MAX_OTP_ATEEMPTS: 5
 };
+
+export const USER_ROLES = {
+   USER:"user",
+   ADMIN:"admin"
+} as const

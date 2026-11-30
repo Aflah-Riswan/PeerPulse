@@ -1,6 +1,7 @@
 import {
   LoginResponseDto,
   LoginUserDto,
+  RefreshTokenResponseDto,
   RegisterUserDto,
   RequestOtpDto,
   UserResponseDto,
@@ -13,4 +14,5 @@ export interface IAuthService {
   requestOtp(input: RequestOtpDto): Promise<void>;
   verifyOtp(input: VerifyOtpDto): Promise<void>;
   resendOtp(input:RequestOtpDto) :Promise<void>
+  refreshAccessToken(refreshToken: string): Promise<RefreshTokenResponseDto>;
 }

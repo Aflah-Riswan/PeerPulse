@@ -1,5 +1,6 @@
 import express, { Request, Response } from "express";
 import authRoutes from "../src/routes/auth.routes.js";
+import userRoutes from "../src/routes/user.routes.js"
 import { errorHandler } from "./middlewares/error.middleware.js";
 const app = express();
 
@@ -8,6 +9,7 @@ app.use("/health", (_req: Request, res: Response) => {
   res.json({ sucess: true, message: "Server is successfully running" });
 });
 app.use("/api/v1/auth", authRoutes);
+app.use('/api/v1/users',userRoutes)
 app.use(errorHandler);
 
 export default app;

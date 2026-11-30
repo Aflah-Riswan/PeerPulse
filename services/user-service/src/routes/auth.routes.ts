@@ -31,4 +31,5 @@ router.post("/resend-otp", validate(requestOtpSchema), authController.resendOtp)
 router.post("/verify-otp", validate(verifyOtpSchema), authController.verifyOtp);
 router.post("/register", validate(registerUserSchema), authController.register);
 router.post("/login", authController.login);
+router.post("/refresh", authController.refreshToken);
 export default router;
