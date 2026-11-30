@@ -27,13 +27,10 @@ export class AuthService implements IAuthService {
     if (existingUser) {
       throw new AppError("An account with this email is already existed ", 409);
     }
-  
+
     const isVerified = await this.otpRepository.isEmailVerified(input.email);
     if (!isVerified) {
-      throw new AppError(
-        'Email is not verified. Please verify your email with OTP first',
-        403
-      );
+      throw new AppError("Email is not verified. Please verify your email with OTP first", 403);
     }
 
     const hashedPassword = await bcrypt.hash(input.password, env.BCRYPT_SALT_ROUNDS);
@@ -43,7 +40,7 @@ export class AuthService implements IAuthService {
       passwordHash: hashedPassword,
       emailVerified: true
     });
-    console.log(createdUser)
+    console.log(createdUser);
     await this.otpRepository.clearEmailVerified(input.email);
     return toUserResponseDto(createdUser);
   }
@@ -69,7 +66,7 @@ export class AuthService implements IAuthService {
   }
   async verifyOtp(input: VerifyOtpDto): Promise<void> {
     const record = await this.otpRepository.getOtp(input.email);
-    console.log(record)
+    console.log(record);
     if (!record) {
       throw new AppError("Otp is not requested or expired", 400);
     }

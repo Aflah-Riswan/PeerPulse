@@ -14,7 +14,7 @@ export class UserRepository implements IUserRepository {
       fullName: data.fullName,
       email: data.email,
       passwordHashed: data.passwordHash,
-      emailVerified : data.emailVerified ?? false
+      emailVerified: data.emailVerified ?? false
     });
   }
   async markEmailVerified(id: string): Promise<IUserDocument | null> {
