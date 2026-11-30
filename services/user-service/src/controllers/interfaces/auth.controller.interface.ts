@@ -2,6 +2,7 @@ import { NextFunction, Request, Response } from "express";
 
 export interface IAuthController {
   requestOtp(req: Request, res: Response, next: NextFunction): Promise<void>;
+  resendOtp (req:Request , res :Response , next:NextFunction) :Promise<void>
   verifyOtp(req: Request, res: Response, next: NextFunction): Promise<void>;
   register(req: Request, res: Response, next: NextFunction): Promise<void>;
 }

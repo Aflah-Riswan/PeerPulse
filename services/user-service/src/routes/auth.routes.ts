@@ -20,7 +20,7 @@ const notificationClient = new NotificationClient();
 const authService = new AuthService(userRepository, otpRepository, notificationClient);
 const authController = new AuthController(authService);
 router.post("/request-otp", validate(requestOtpSchema), authController.requestOtp);
-router.post("/resend-otp", validate(requestOtpSchema), authController.requestOtp);
+router.post("/resend-otp", validate(requestOtpSchema), authController.resendOtp);
 router.post("/verify-otp", validate(verifyOtpSchema), authController.verifyOtp);
 router.post("/register", validate(registerUserSchema), authController.register);
 

@@ -21,6 +21,7 @@ export class NotificationClient implements INotificationClient {
       });
       console.log(response);
     } catch (error) {
+      console.log(error)
       throw new AppError("Notification service is unavailable", 503);
     }
     if (!response.ok) {

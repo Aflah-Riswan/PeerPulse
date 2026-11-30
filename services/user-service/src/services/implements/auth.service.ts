@@ -16,12 +16,32 @@ import { AUTH_CONSTANTS } from "../../constants/auth.constants.js";
 import { INotificationClient } from "../../infrastructure/notifications/interface/notification.client.js";
 
 
+
 export class AuthService implements IAuthService {
   constructor(
     private readonly userRepository: IUserRepository,
     private readonly otpRepository: IOtpRepository,
     private readonly notificationClient: INotificationClient
   ) {}
+
+   private async generateAndSendOtp (email:string) :Promise<void> {
+      
+    const otp = crypto.randomInt(100000 ,1000000).toString()
+    const hashedOtp = await bcrypt.hash(otp , env.BCRYPT_SALT_ROUNDS)
+    await this.otpRepository.saveOtp(email,hashedOtp , AUTH_CONSTANTS.OTP_TTL_SECONDS)
+    try {
+      await this.notificationClient.sendOtpEmail({
+        email,
+        otp ,
+        expiresInMinutes :  Math.floor(AUTH_CONSTANTS.OTP_TTL_SECONDS/60)
+      })
+    } catch (error) {
+      await this.otpRepository.deleteOtp(email)
+      throw error
+    }
+    await this.otpRepository.setCoolDown(email , AUTH_CONSTANTS.OTP_COOLDOWN_SECONDS)
+
+   }
   async register(input: RegisterUserDto): Promise<UserResponseDto> {
     const existingUser = await this.userRepository.findByEmail(input.email);
     if (existingUser) {
@@ -45,25 +65,33 @@ export class AuthService implements IAuthService {
     return toUserResponseDto(createdUser);
   }
   async requestOtp(input: RequestOtpDto): Promise<void> {
-    const existingUser = await this.userRepository.findByEmail(input.email);
-    if (existingUser) {
-      throw new AppError("User already existed", 409);
+    const existingUser = await this.userRepository.findByEmail(input.email)
+    if(existingUser){
+      throw new AppError("User Already Existed ",409)
     }
-    const isInCoolDown = await this.otpRepository.isInCoolDown(input.email);
-    if (isInCoolDown) {
-      throw new AppError("Please Wait 60 seconds before requesting another otp", 429);
+    const isInCoolDown = await this.otpRepository.isInCoolDown(input.email)
+    if(isInCoolDown){
+      throw new AppError("Please wait 60 seconds before requesting another OTP", 429)
     }
-    const otp = crypto.randomInt(100000, 1000000).toString();
-    const hashOtp = await bcrypt.hash(otp, env.BCRYPT_SALT_ROUNDS);
-
-    await this.otpRepository.saveOtp(input.email, hashOtp, AUTH_CONSTANTS.OTP_TTL_SECONDS);
-    await this.otpRepository.setCoolDown(input.email, AUTH_CONSTANTS.OTP_COOLDOWN_SECONDS);
-    await this.notificationClient.sendOtpEmail({
-      email: input.email,
-      otp,
-      expiresInMinutes: Math.floor(AUTH_CONSTANTS.OTP_TTL_SECONDS / 60)
-    });
+    await this.generateAndSendOtp(input.email)
   }
+ 
+   async resendOtp(input: RequestOtpDto): Promise<void> {
+    const existingUser = await this.userRepository.findByEmail(input.email)
+    if(existingUser) {
+      throw new AppError("User Already Existed" , 409)
+    }
+    const isEmailVerified = await this.otpRepository.isEmailVerified(input.email)
+    if(isEmailVerified){
+      throw new AppError(" User Already verified please login",400)
+    }
+    const isInCoolDown = await this.otpRepository.isInCoolDown(input.email)
+    if(isInCoolDown){
+       throw new AppError("Please wait 60 seconds before requesting another OTP", 429)
+    }
+    await this.generateAndSendOtp(input.email)
+  }
+
   async verifyOtp(input: VerifyOtpDto): Promise<void> {
     const record = await this.otpRepository.getOtp(input.email);
     console.log(record);
@@ -86,4 +114,5 @@ export class AuthService implements IAuthService {
       AUTH_CONSTANTS.EMAIL_VERIFIED_TTL_SECONDS
     );
   }
+ 
 }
