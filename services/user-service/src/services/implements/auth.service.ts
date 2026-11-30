@@ -13,13 +13,14 @@ import { IAuthService } from "../interfaces/auth.service.interface.js";
 import { env } from "../../config/env.js";
 import { IOtpRepository } from "../../repositories/interface/otp.repository.js";
 import { AUTH_CONSTANTS } from "../../constants/auth.constants.js";
-import { INotificationPublisher } from "../../infrastructure/notifications/interface/notification.publisher.interface.js";
+import { INotificationClient } from "../../infrastructure/notifications/interface/notification.client.js";
+
 
 export class AuthService implements IAuthService {
   constructor(
     private readonly userRepository: IUserRepository,
     private readonly otpRepository: IOtpRepository,
-    private readonly notificationPublisher: INotificationPublisher
+    private readonly notificationClient: INotificationClient
   ) {}
   async register(input: RegisterUserDto): Promise<UserResponseDto> {
     const existingUser = await this.userRepository.findByEmail(input.email);
@@ -60,10 +61,10 @@ export class AuthService implements IAuthService {
 
     await this.otpRepository.saveOtp(input.email, hashOtp, AUTH_CONSTANTS.OTP_TTL_SECONDS);
     await this.otpRepository.setCoolDown(input.email, AUTH_CONSTANTS.OTP_COOLDOWN_SECONDS);
-    await this.notificationPublisher.sendOtpEmail({
+    await this.notificationClient.sendOtpEmail({
       email: input.email,
       otp,
-      expiresInMinutes: AUTH_CONSTANTS.OTP_TTL_SECONDS
+      expiresInMinutes: Math.floor(AUTH_CONSTANTS.OTP_TTL_SECONDS / 60)
     });
   }
   async verifyOtp(input: VerifyOtpDto): Promise<void> {
