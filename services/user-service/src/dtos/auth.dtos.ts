@@ -30,3 +30,14 @@ export const toUserResponseDto = (user: IUserDocument): UserResponseDto => ({
   avatarUrl: user.avatarUrl ?? "",
   createdAt: user.createdAt
 });
+
+export interface LoginUserDto {
+  email: string;
+  password: string;
+}
+
+export interface LoginResponseDto {
+  user: UserResponseDto;
+  accessToken: string;
+  refreshToken: string;
+}

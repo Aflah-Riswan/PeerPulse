@@ -1,6 +1,8 @@
 import bcrypt from "bcrypt";
 import crypto from "crypto";
 import {
+  LoginResponseDto,
+  LoginUserDto,
   RegisterUserDto,
   RequestOtpDto,
   toUserResponseDto,
@@ -14,6 +16,7 @@ import { env } from "../../config/env.js";
 import { IOtpRepository } from "../../repositories/interface/otp.repository.js";
 import { AUTH_CONSTANTS } from "../../constants/auth.constants.js";
 import { INotificationClient } from "../../infrastructure/notifications/interface/notification.client.js";
+import { ITokenService } from "../interfaces/token.service.interface.js";
 
 
 
@@ -21,7 +24,8 @@ export class AuthService implements IAuthService {
   constructor(
     private readonly userRepository: IUserRepository,
     private readonly otpRepository: IOtpRepository,
-    private readonly notificationClient: INotificationClient
+    private readonly notificationClient: INotificationClient,
+    private readonly tokenService :ITokenService
   ) {}
 
    private async generateAndSendOtp (email:string) :Promise<void> {
@@ -113,6 +117,29 @@ export class AuthService implements IAuthService {
       input.email,
       AUTH_CONSTANTS.EMAIL_VERIFIED_TTL_SECONDS
     );
+  }
+  async login(input: LoginUserDto): Promise<LoginResponseDto> {
+  
+    const user = await this.userRepository.findByEmailWithPassword(input.email)
+    if(!user){
+      throw new AppError( "Invalid Email or Password",401)
+    }
+    console.log(user)
+    const isPasswordValid = await bcrypt.compare(input.password,user.passwordHashed)
+      console.log("reached inside login")
+    if(!isPasswordValid){
+      throw new AppError("Invalid Password",401)
+    }
+    const tokens = this.tokenService.generateTokens({
+       userId :user._id.toString(),
+       email : user.email,
+       role : user.roles
+    })
+    return {
+      user : toUserResponseDto(user),
+      accessToken : tokens.accessToken,
+      refreshToken : tokens.refreshToken
+    }
   }
  
 }

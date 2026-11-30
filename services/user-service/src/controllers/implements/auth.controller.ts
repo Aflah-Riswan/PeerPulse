@@ -1,7 +1,12 @@
 import { Request, Response, NextFunction } from "express";
 import { IAuthService } from "../../services/interfaces/auth.service.interface.js";
 import { IAuthController } from "../interfaces/auth.controller.interface.js";
-import { RegisterUserDto, RequestOtpDto, VerifyOtpDto } from "../../dtos/auth.dtos.js";
+import {
+  RegisterUserDto,
+  RequestOtpDto,
+  VerifyOtpDto
+} from "../../dtos/auth.dtos.js";
+import { loginSchema } from "../../validators/auth.validators.js";
 
 export class AuthController implements IAuthController {
   constructor(private readonly authService: IAuthService) {}
@@ -19,15 +24,15 @@ export class AuthController implements IAuthController {
   };
   resendOtp = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      await this.authService.requestOtp(req.body)
+      await this.authService.requestOtp(req.body);
       res.status(200).json({
-       success : true,
-       message : "OTP sent you email "
-      })
+        success: true,
+        message: "OTP sent you email "
+      });
     } catch (error) {
-      next(error)
+      next(error);
     }
-  }
+  };
   verifyOtp = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       await this.authService.verifyOtp(req.body as VerifyOtpDto);
@@ -51,6 +56,28 @@ export class AuthController implements IAuthController {
     } catch (error) {
       console.log("error found in auth controller : ", error);
       next(error);
+    }
+  };
+  login = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const parsed = loginSchema.parse(req.body);
+      const { user, accessToken, refreshToken } = await this.authService.login(parsed);
+      res.cookie("refreshToken", refreshToken, {
+        httpOnly: true,
+        secure: false,
+        sameSite: "strict",
+        maxAge: 7 * 24 * 60 * 60 * 1000
+      });
+      res.status(200).json({
+        success: true,
+        message: "Login successful",
+        data: {
+          user,
+          accessToken
+        }
+      });
+    } catch (error) {
+      next(error)
     }
   };
 }

@@ -20,4 +20,7 @@ export class UserRepository implements IUserRepository {
   async markEmailVerified(id: string): Promise<IUserDocument | null> {
     return UserModel.findByIdAndUpdate(id, { $set: { emailVerified: true } }, { new: true });
   }
+  async findByEmailWithPassword(email: string): Promise<IUserDocument | null> {
+  return UserModel.findOne({ email }).select("+passwordHashed");
+}
 }

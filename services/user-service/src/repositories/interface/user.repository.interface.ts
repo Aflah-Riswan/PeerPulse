@@ -6,4 +6,5 @@ export interface IUserRepository {
   findByEmail(email: string): Promise<IUserDocument | null>;
   create(data: CreateUserInput): Promise<IUserDocument>;
   markEmailVerified(id: string): Promise<IUserDocument | null>;
+  findByEmailWithPassword(email: string): Promise<IUserDocument | null>;
 }

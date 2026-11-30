@@ -29,3 +29,14 @@ export const registerUserSchema = z.object({
     .regex(/[a-z]/, "Password should be include at least one lower letter")
     .regex(/[0-9]/, "password hsould be include atleast  one digit")
 });
+
+export const loginSchema = z.object({
+  email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .email("Invalid email format"),
+  password: z
+    .string()
+    .min(1, "Password is required"),
+});

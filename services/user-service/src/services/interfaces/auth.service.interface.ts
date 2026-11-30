@@ -1,4 +1,6 @@
 import {
+  LoginResponseDto,
+  LoginUserDto,
   RegisterUserDto,
   RequestOtpDto,
   UserResponseDto,
@@ -7,6 +9,7 @@ import {
 
 export interface IAuthService {
   register(input: RegisterUserDto): Promise<UserResponseDto>;
+  login(input: LoginUserDto): Promise<LoginResponseDto>;
   requestOtp(input: RequestOtpDto): Promise<void>;
   verifyOtp(input: VerifyOtpDto): Promise<void>;
   resendOtp(input:RequestOtpDto) :Promise<void>

@@ -11,17 +11,24 @@ import { UserRepository } from "../repositories/implements/user.repository.js";
 import { OtpRespository } from "../repositories/implements/otp.repository.js";
 import { redisClient } from "../infrastructure/redis/redis.js";
 import { NotificationClient } from "../infrastructure/notifications/implements/notification.client.js";
+import { JwtTokenService } from "../services/implements/token.service.js";
 
 
 const router = Router();
 const userRepository = new UserRepository();
 const otpRepository = new OtpRespository(redisClient);
 const notificationClient = new NotificationClient();
-const authService = new AuthService(userRepository, otpRepository, notificationClient);
+const tokenService = new JwtTokenService()
+const authService = new AuthService(
+  userRepository, 
+  otpRepository, 
+  notificationClient,
+  tokenService
+);
 const authController = new AuthController(authService);
 router.post("/request-otp", validate(requestOtpSchema), authController.requestOtp);
 router.post("/resend-otp", validate(requestOtpSchema), authController.resendOtp);
 router.post("/verify-otp", validate(verifyOtpSchema), authController.verifyOtp);
 router.post("/register", validate(registerUserSchema), authController.register);
-
+router.post("/login", authController.login);
 export default router;
