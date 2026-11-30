@@ -1,6 +1,7 @@
 import type { IEmailProvider } from "../interfaces/email-provider.interface.js";
-import type { IOtpEmailTemplate } from "../interfaces/otp-template.interface.js";
+
 import type { SendOtpEmailDto } from "../dto/send-otp-email.dto.js";
+import type { IOtpEmailTemplate } from "../interfaces/otp-template.interface.js";
 
 
 export interface ISendOtpEmailUseCase {

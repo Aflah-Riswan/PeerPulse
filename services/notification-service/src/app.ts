@@ -26,6 +26,6 @@ app.get('/health',(_req,res)=>{
     res.status(200).json({success : true ,service : "notification service"})
 })
 
-app.use('/api/notifications',createNotificationRouter(notificationController))
+app.use('/api/v1/notifications',createNotificationRouter(notificationController))
 app.use(errorMiddleware)
 export default app
