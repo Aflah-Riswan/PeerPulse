@@ -6,5 +6,6 @@ export const env = {
   PORT: Number(PORT),
   MONGO_URL,
   BCRYPT_SALT_ROUNDS: Number(BCRYPT_SALT_ROUNDS),
-  REDIS_URL: String(REDIS_URL)
+  REDIS_URL: String(REDIS_URL),
+  NOTIFICATION_SERVICE_URL : String(process.env.NOTIFICATION_SERVICE_URL)
 };
