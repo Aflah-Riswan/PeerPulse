@@ -53,3 +53,22 @@ export interface AuthState {
   isInitialized: boolean;
   pendingEmail: string | null;
 }
+
+export interface ForgotPasswordRequest {
+  email: string;
+}
+
+export interface VerifyResetOtpRequest {
+  email: string;
+  otp: string;
+}
+
+export interface ResetPasswordRequest {
+  email: string;
+  newPassword: string;
+}
+
+export interface MessageResponse {
+  success: boolean;
+  message: string;
+}

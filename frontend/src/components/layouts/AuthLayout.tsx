@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { ROUTES } from "../../constants/routes.constants";
 
 interface AuthLayoutProps {
-  activePage: "signup" | "login" | "verify-otp";
+  activePage: "signup" | "login" | "verify-otp" | "forgot-password";
   children: ReactNode;
 }
 

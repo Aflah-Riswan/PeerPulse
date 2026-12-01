@@ -5,19 +5,18 @@ import { LoginPage } from "./pages/auth/LoginPage";
 import { SignupPage } from "./pages/auth/SignupPage";
 import { HomePage } from "./pages/home/HomePage";
 import { ProtectedRoute } from "./components/guards/ProtectedRoutes";
+import { ForgotPasswordPage } from "./pages/auth/ForgotPasswordPage";
 
 export function App() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route
-          path={ROUTES.ROOT}
-          element={<Navigate to={ROUTES.HOME} replace />}
-        />
+        <Route path={ROUTES.ROOT} element={<Navigate to={ROUTES.HOME} replace />} />
 
         <Route element={<PublicRoute />}>
           <Route path={ROUTES.SIGNUP} element={<SignupPage />} />
           <Route path={ROUTES.LOGIN} element={<LoginPage />} />
+          <Route path={ROUTES.FORGOT_PASSWORD} element={<ForgotPasswordPage/>} />
         </Route>
 
         <Route element={<ProtectedRoute />}>
@@ -25,6 +24,7 @@ export function App() {
         </Route>
 
         <Route path="*" element={<Navigate to={ROUTES.HOME} replace />} />
+
       </Routes>
     </BrowserRouter>
   );
