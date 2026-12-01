@@ -8,3 +8,5 @@ export interface SendOtpEmailPayload {
   otp: string;
   expiresInMinutes: number;
 }
+
+export type OtpPurpose = "signup" | "reset";

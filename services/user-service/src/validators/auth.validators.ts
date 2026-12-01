@@ -1,6 +1,13 @@
 import z from "zod";
 
 const emailSchema = z.string().trim().email("Invalid Email address");
+const passwordRules = z
+  .string()
+  .min(8, "Password must be at least 8 characters")
+  .regex(/[A-Z]/, "Password must contain at least one uppercase letter")
+  .regex(/[a-z]/, "Password must contain at least one lowercase letter")
+  .regex(/[0-9]/, "Password must contain at least one number")
+  
 
 export const requestOtpSchema = z.object({
   email: emailSchema
@@ -21,13 +28,7 @@ export const registerUserSchema = z.object({
     .min(2, "Full Name must be includes atleast 2 letters")
     .max(100, "Full Name Must be at most 100 letters"),
   email: emailSchema,
-  password: z
-    .string()
-    .min(6, "Password should be contains atleast 6")
-    .max(64, "Password Must be at most 64 characters")
-    .regex(/[A-Z]/, "Password should be include at least one Upper letter")
-    .regex(/[a-z]/, "Password should be include at least one lower letter")
-    .regex(/[0-9]/, "password hsould be include atleast  one digit")
+  password: passwordRules
 });
 
 export const loginSchema = z.object({
@@ -40,3 +41,15 @@ export const loginSchema = z.object({
     .string()
     .min(1, "Password is required"),
 });
+
+
+export const forgotPasswordSchema = z.object({
+  email: z.email("Please enter a valid email address").trim().toLowerCase(),
+});
+
+export const resetPasswordSchema = z.object({
+  email: z.email("Please enter a valid email address").trim().toLowerCase(),
+  newPassword: passwordRules,
+});
+
+export const verifyResetOtpSchema = verifyOtpSchema;

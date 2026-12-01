@@ -45,3 +45,17 @@ export interface LoginResponseDto {
 export interface RefreshTokenResponseDto {
     accessToken : string
 }
+
+export interface ForgotPasswordDTO {
+  email: string;
+}
+
+export interface VerifyResetOtpDTO {
+  email: string;
+  otp: string;
+}
+
+export interface ResetPasswordDTO {
+  email: string;
+  newPassword: string;
+}

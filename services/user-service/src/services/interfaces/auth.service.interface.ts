@@ -1,11 +1,14 @@
 import {
+  ForgotPasswordDTO,
   LoginResponseDto,
   LoginUserDto,
   RefreshTokenResponseDto,
   RegisterUserDto,
   RequestOtpDto,
+  ResetPasswordDTO,
   UserResponseDto,
-  VerifyOtpDto
+  VerifyOtpDto,
+  VerifyResetOtpDTO
 } from "../../dtos/auth.dtos.js";
 
 export interface IAuthService {
@@ -15,4 +18,7 @@ export interface IAuthService {
   verifyOtp(input: VerifyOtpDto): Promise<void>;
   resendOtp(input:RequestOtpDto) :Promise<void>
   refreshAccessToken(refreshToken: string): Promise<RefreshTokenResponseDto>;
+  forgotPassword(dto: ForgotPasswordDTO): Promise<void>;
+  verifyResetOtp(dto: VerifyResetOtpDTO): Promise<void>;
+  resetPassword(dto: ResetPasswordDTO): Promise<void>;
 }
