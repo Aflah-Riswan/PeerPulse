@@ -10,18 +10,18 @@ export class NotificationClient implements INotificationClient {
     console.log(this.baseUrl);
   }
   async sendOtpEmail(payload: SendOtpEmailPayload): Promise<void> {
-    console.log("reached here");
+    
     let response: Response;
     try {
       response = await fetch(`${this.baseUrl}/internal/send-otp`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
-        signal: AbortSignal.timeout(5000)
+        signal: AbortSignal.timeout(15000)
       });
-      console.log(response);
+      
     } catch (error) {
-      console.log(error)
+     
       throw new AppError("Notification service is unavailable", 503);
     }
     if (!response.ok) {
