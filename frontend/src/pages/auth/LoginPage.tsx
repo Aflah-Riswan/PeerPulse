@@ -9,19 +9,14 @@ import { ROUTES } from "../../constants/routes.constants";
 import { authService } from "../../services/auth.service";
 import { getErrorMessage } from "../../utils/error.utils";
 import { tokenUtil } from "../../utils/token.util";
-import {
-  loginSchema,
-  type LoginFormData,
-} from "../../validators/auth.validators";
+import { loginSchema, type LoginFormData } from "../../validators/auth.validators";
 
 export const LoginPage = () => {
   const navigate = useNavigate();
   const location = useLocation();
 
   const [serverError, setServerError] = useState<string | null>(null);
-  const [infoMessage, setInfoMessage] = useState<string | null>(
-    (location.state as { message?: string } | null)?.message ?? null
-  );
+  const [infoMessage, setInfoMessage] = useState<string | null>((location.state as { message?: string } | null)?.message ?? null);
   const [showPassword, setShowPassword] = useState(false);
 
   const {
@@ -54,9 +49,7 @@ export const LoginPage = () => {
       tokenUtil.setAuthSession(response.data);
       navigate(ROUTES.HOME, { replace: true });
     } catch (error) {
-      setServerError(
-        getErrorMessage(error, "Login failed. Please check your credentials.")
-      );
+      setServerError(getErrorMessage(error, "Login failed. Please check your credentials."));
     }
   };
 
@@ -66,12 +59,8 @@ export const LoginPage = () => {
   return (
     <AuthLayout activePage="login">
       <div className="text-center mb-6">
-        <h2 className="text-2xl font-bold tracking-tight text-slate-900">
-          Log In
-        </h2>
-        <p className="mt-1 text-xs text-slate-500">
-          Welcome back! Sign in to join your PeerPulse circles
-        </p>
+        <h2 className="text-2xl font-bold tracking-tight text-slate-900">Log In</h2>
+        <p className="mt-1 text-xs text-slate-500">Welcome back! Sign in to join your PeerPulse circles</p>
       </div>
 
       {infoMessage && (
@@ -85,10 +74,7 @@ export const LoginPage = () => {
       )}
 
       {serverError && (
-        <div
-          role="alert"
-          className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-700"
-        >
+        <div role="alert" className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-700">
           {serverError}
         </div>
       )}
@@ -99,16 +85,8 @@ export const LoginPage = () => {
           <label htmlFor="email" className="sr-only">
             Email Address
           </label>
-          <input
-            id="email"
-            type="email"
-            placeholder="Email Address"
-            className={inputBaseClass}
-            {...register("email")}
-          />
-          {errors.email && (
-            <p className="mt-1 text-xs text-rose-600">{errors.email.message}</p>
-          )}
+          <input id="email" type="email" placeholder="Email Address" className={inputBaseClass} {...register("email")} />
+          {errors.email && <p className="mt-1 text-xs text-rose-600">{errors.email.message}</p>}
         </div>
 
         {/* Password */}
@@ -130,18 +108,16 @@ export const LoginPage = () => {
               aria-label={showPassword ? "Hide password" : "Show password"}
               className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
             >
-              {showPassword ? (
-                <EyeOff className="h-4 w-4" />
-              ) : (
-                <Eye className="h-4 w-4" />
-              )}
+              {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
             </button>
           </div>
-          {errors.password && (
-            <p className="mt-1 text-xs text-rose-600">
-              {errors.password.message}
-            </p>
-          )}
+
+          <div className="mt-1.5 flex items-center justify-between gap-2">
+            {errors.password ? <p className="text-xs text-rose-600">{errors.password.message}</p> : <span />}
+            <Link to={ROUTES.FORGOT_PASSWORD} className="text-xs font-medium text-sky-600 hover:text-sky-700 transition">
+              Forgot password?
+            </Link>
+          </div>
         </div>
 
         {/* Primary Submit Button */}
