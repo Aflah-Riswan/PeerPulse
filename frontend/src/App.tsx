@@ -1,0 +1,33 @@
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { PublicRoute } from "./components/guards/PublicRoute";
+import { ROUTES } from "./constants/routes.constants";
+import { LoginPage } from "./pages/auth/LoginPage";
+import { SignupPage } from "./pages/auth/SignupPage";
+import { HomePage } from "./pages/home/HomePage";
+import { ProtectedRoute } from "./components/guards/ProtectedRoutes";
+
+export function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route
+          path={ROUTES.ROOT}
+          element={<Navigate to={ROUTES.HOME} replace />}
+        />
+
+        <Route element={<PublicRoute />}>
+          <Route path={ROUTES.SIGNUP} element={<SignupPage />} />
+          <Route path={ROUTES.LOGIN} element={<LoginPage />} />
+        </Route>
+
+        <Route element={<ProtectedRoute />}>
+          <Route path={ROUTES.HOME} element={<HomePage />} />
+        </Route>
+
+        <Route path="*" element={<Navigate to={ROUTES.HOME} replace />} />
+      </Routes>
+    </BrowserRouter>
+  );
+}
+
+export default App;
