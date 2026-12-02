@@ -1,7 +1,7 @@
 import cors from 'cors'
 import express, { Request, Response } from "express";
-import authRoutes from "../src/routes/auth.routes.js";
-import userRoutes from "../src/routes/user.routes.js"
+import authRoutes from "./routes/auth.routes.js";
+import userRoutes from "./routes/user.routes.js"
 import { errorHandler } from "./middlewares/error.middleware.js";
 const app = express();
 
