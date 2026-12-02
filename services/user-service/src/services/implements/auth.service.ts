@@ -214,16 +214,16 @@ export class AuthService implements IAuthService {
 
     const isVerified = await this.otpRepository.isEmailVerified(email, "reset");
     if (!isVerified) {
-      throw new AppError("OTP verification required or expired. Please verify your email again." , 400);
+      throw new AppError(
+        "OTP verification required or expired. Please verify your email again.",
+        400
+      );
     }
     const user = await this.userRepository.findByEmail(email);
     if (!user) {
-      throw new AppError("User not found.",404);
+      throw new AppError("User not found.", 404);
     }
-    const passwordHash = await bcrypt.hash(
-      newPassword,
-      AUTH_CONSTANTS.SALT_ROUNDS
-    );
+    const passwordHash = await bcrypt.hash(newPassword, AUTH_CONSTANTS.SALT_ROUNDS);
     await this.userRepository.updatePassword(user._id.toString(), passwordHash);
     await this.otpRepository.clearEmailVerified(email, "reset");
   }

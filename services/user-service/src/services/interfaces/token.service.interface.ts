@@ -1,4 +1,3 @@
-
 import type { AuthTokens, TokenPayload } from "../../types/token.types.js";
 
 export interface ITokenService {

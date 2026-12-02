@@ -20,7 +20,7 @@ export class UserController implements IUserController {
         }
       });
     } catch (error) {
-        next(error)
+      next(error);
     }
-  }
+  };
 }

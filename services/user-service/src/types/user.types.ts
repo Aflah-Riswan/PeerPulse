@@ -76,4 +76,3 @@ export interface CreateUserInput {
   passwordHash: string;
   emailVerified: boolean;
 }
-

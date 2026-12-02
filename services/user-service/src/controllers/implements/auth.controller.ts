@@ -1,7 +1,14 @@
 import { Request, Response, NextFunction } from "express";
 import { IAuthService } from "../../services/interfaces/auth.service.interface.js";
 import { IAuthController } from "../interfaces/auth.controller.interface.js";
-import { ForgotPasswordDTO, RegisterUserDto, RequestOtpDto, ResetPasswordDTO, VerifyOtpDto, VerifyResetOtpDTO } from "../../dtos/auth.dtos.js";
+import {
+  ForgotPasswordDTO,
+  RegisterUserDto,
+  RequestOtpDto,
+  ResetPasswordDTO,
+  VerifyOtpDto,
+  VerifyResetOtpDTO
+} from "../../dtos/auth.dtos.js";
 import { loginSchema } from "../../validators/auth.validators.js";
 
 import { AppError } from "../../errors/app-errors.js";

@@ -7,6 +7,6 @@ export const AUTH_CONSTANTS = {
 };
 
 export const USER_ROLES = {
-   USER:"user",
-   ADMIN:"admin"
-} as const
+  USER: "user",
+  ADMIN: "admin"
+} as const;

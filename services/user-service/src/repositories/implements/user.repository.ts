@@ -21,10 +21,14 @@ export class UserRepository implements IUserRepository {
     return UserModel.findByIdAndUpdate(id, { $set: { emailVerified: true } }, { new: true });
   }
   async findByEmailWithPassword(email: string): Promise<IUserDocument | null> {
-  return UserModel.findOne({ email }).select("+passwordHashed");
-}
+    return UserModel.findOne({ email }).select("+passwordHashed");
+  }
 
-async updatePassword(id: string, passwordHash: string): Promise<IUserDocument | null> {
-  return UserModel.findByIdAndUpdate(id,{ $set: { passwordHashed: passwordHash } },{ new: true });
-}
+  async updatePassword(id: string, passwordHash: string): Promise<IUserDocument | null> {
+    return UserModel.findByIdAndUpdate(
+      id,
+      { $set: { passwordHashed: passwordHash } },
+      { new: true }
+    );
+  }
 }

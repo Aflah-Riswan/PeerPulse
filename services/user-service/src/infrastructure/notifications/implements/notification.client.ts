@@ -21,14 +21,13 @@ export class NotificationClient implements INotificationClient {
       });
       console.log(response);
     } catch (error) {
-      console.log(error)
+      console.log(error);
       throw new AppError("Notification service is unavailable", 503);
     }
     if (!response.ok) {
       const errorBody = await response.json().catch(() => null);
       console.error("Notification service 400 details:", errorBody);
       throw new AppError("Failed to send OTP email", 502);
-      
     }
   }
 }
