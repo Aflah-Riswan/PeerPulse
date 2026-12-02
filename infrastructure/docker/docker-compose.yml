@@ -8,7 +8,8 @@ services:
     ports:
       - "5000:5000"
     env_file:
-      - ../../services/user-service/.env
+      - path: ../../services/user-service/.env
+        required: false
     environment:
       - NODE_ENV=development
       - PORT=5000
