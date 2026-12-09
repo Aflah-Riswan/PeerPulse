@@ -16,11 +16,29 @@ services:
       - MONGO_URL=mongodb://mongo:27017/peerpulse_user_service
       - REDIS_URL=redis://redis:6379
       - NOTIFICATION_SERVICE_URL=http://host.docker.internal:4000/api/v1/notifications
+      - ELASTICSEARCH_URL=http://elasticsearch:9200
     depends_on:
       - mongo
       - redis
+      - elasticsearch
     networks:
       - peerpulse-network
+  
+  elasticsearch:
+     image: docker.elastic.co/elasticsearch/elasticsearch:8.17.0
+     container_name: peerpulse-elasticsearch
+     restart: unless-stopped
+     environment:
+     - discovery.type=single-node
+     - xpack.security.enabled=false
+     - ES_JAVA_OPTS=-Xms512m -Xmx512m
+     ports:
+      - "9200:9200"
+     volumes:
+      - es_data:/usr/share/elasticsearch/data
+     networks:
+      - peerpulse-network
+
 
   mongo:
     image: mongo:7
@@ -51,3 +69,4 @@ networks:
 volumes:
   mongo_data:
   redis_data:
+  es_data:
