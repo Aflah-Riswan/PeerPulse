@@ -76,3 +76,16 @@ export interface CreateUserInput {
   passwordHash: string;
   emailVerified: boolean;
 }
+
+export enum UserModerationStatus {
+  ACTIVE = "active",
+  SUSPENDED = "suspended",
+  BANNED = "banned"
+}
+
+export interface IUserModeration {
+  status: UserModerationStatus;
+  strikesCount: number;
+  suspendedUntil?: Date | null;
+  adminNote?: string | null;
+}

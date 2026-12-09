@@ -7,6 +7,7 @@ import {
   IUserModeration,
   IUserPreferences,
   ThemePreferences,
+  UserModerationStatus,
   UserRole
 } from "../types/user.types.js";
 
@@ -35,6 +36,11 @@ const credentialSchema = new Schema<IUserCredential>(
 
 const moderationSchema = new Schema<IUserModeration>(
   {
+    status: {
+      type: String,
+      enum: Object.values(UserModerationStatus),
+      default: UserModerationStatus.ACTIVE
+    },
     strikesCount: { type: Number, default: 0 },
     suspendedUntil: { type: Date, default: null },
     adminNote: { type: String, default: null, trim: true }
@@ -109,7 +115,7 @@ const userSchema = new Schema<IUserDocument>(
     freeSessionCount: { type: Number, default: 0, min: 0 },
     freeSessionTarget: { type: Number, default: 3, min: 0 },
 
-    credentials: { type: [credentialSchema], defuat: [] },
+    credentials: { type: [credentialSchema], default: [] },
     moderation: { type: moderationSchema, default: () => ({}) },
     preferences: { type: preferenceSchema, default: () => ({}) }
   },

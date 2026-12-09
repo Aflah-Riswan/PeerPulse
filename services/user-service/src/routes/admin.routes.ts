@@ -1,0 +1,22 @@
+import { Router } from "express";
+import { UserSearchClient } from "../infrastructure/elasticsearch/implements/user-search.client.js";
+import { esClient } from "../infrastructure/elasticsearch/elasticsearch.js";
+import { AdminRepository } from "../repositories/implements/admin-user.repository.js";
+import { AdminUserService } from "../services/implements/admin-users.service.js";
+import { AdminUserController } from "../controllers/implements/admin-user.controller.js";
+import { JwtTokenService } from "../services/implements/token.service.js";
+import { authorize, createAuthenticateMiddleware } from "../middlewares/auth.middleware.js";
+import { USER_ROLES } from "../constants/auth.constants.js";
+
+const router = Router();
+const userSearchClient = new UserSearchClient(esClient);
+const adminRepository = new AdminRepository(userSearchClient);
+const adminUserService = new AdminUserService(adminRepository);
+const adminUserController = new AdminUserController(adminUserService);
+
+const tokenService = new JwtTokenService();
+const authenticate = createAuthenticateMiddleware(tokenService);
+
+router.get("/users", authenticate, authorize(USER_ROLES.ADMIN), adminUserController.getAllUsers);
+
+export default router;
