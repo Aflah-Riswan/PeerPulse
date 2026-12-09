@@ -2,4 +2,5 @@ import { NextFunction, Request, Response } from "express";
 
 export interface IAdminUserController {
   getAllUsers(req: Request, res: Response, next: NextFunction): Promise<void>;
+  getUserById(req: Request, res: Response, next: NextFunction): Promise<void>;
 }

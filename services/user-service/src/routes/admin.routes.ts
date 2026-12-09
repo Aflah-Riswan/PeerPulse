@@ -18,5 +18,10 @@ const tokenService = new JwtTokenService();
 const authenticate = createAuthenticateMiddleware(tokenService);
 
 router.get("/users", authenticate, authorize(USER_ROLES.ADMIN), adminUserController.getAllUsers);
-
+router.get(
+  "/users/:id",
+  authenticate,
+  authorize(USER_ROLES.ADMIN),
+  adminUserController.getUserById
+);
 export default router;

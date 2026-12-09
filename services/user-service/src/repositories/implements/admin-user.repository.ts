@@ -80,4 +80,7 @@ export class AdminRepository implements IAdminRepository {
       pagination: this.buildPaginationMeta(total, page, limit)
     };
   }
+  async getUserById(userId: string): Promise<IUserDocument | null> {
+    return await UserModel.findById(userId);
+  }
 }

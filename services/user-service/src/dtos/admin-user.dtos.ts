@@ -1,6 +1,11 @@
 import { IUserDocument } from "../models/user.models.js";
 import { PaginatedAdminUsers, PaginationMeta } from "../types/admin.user.types.js";
-import { UserModerationStatus, UserRole } from "../types/user.types.js";
+import {
+  AuthProvider,
+  CredentialStatus,
+  UserModerationStatus,
+  UserRole
+} from "../types/user.types.js";
 
 export interface AdminUserModerationDto {
   status: UserModerationStatus;
@@ -58,4 +63,55 @@ export const toPaginatedAdminUserDto = (
 ): PaginatedAdminUsersResponseDto => ({
   users: data.users.map(toAdminUserResponseDto),
   pagination: data.pagination
+});
+
+export interface AdminUserCredentialDto {
+  fileName: string;
+  fileUrl: string;
+  fileType: string;
+  fileSize: number;
+  status: CredentialStatus;
+  uploadedAt: Date;
+  reviewedAt: Date | null;
+  rejectedAt: Date | null;
+  rejectionReason: string | null;
+}
+
+export interface AdminUserDetailsResponseDto extends AdminUserResponseDto {
+  authProvider: AuthProvider;
+  tagline: string;
+  bio: string;
+  highlightedSkills: string[];
+  preferredLanguage: string;
+  totalReviewsCount: number;
+  attendanceRate: number;
+  averageAiScore: number;
+  freeSessionCount: number;
+  freeSessionTarget: number;
+  credentials: AdminUserCredentialDto[];
+}
+
+export const toAdminUserDetailResponseDto = (user: IUserDocument): AdminUserDetailsResponseDto => ({
+  ...toAdminUserResponseDto(user),
+  authProvider: user.authProvider,
+  tagline: user.tagline ?? "",
+  bio: user.bio ?? "",
+  highlightedSkills: user.highlightedSkils ?? [],
+  preferredLanguage: user.preferredLanguage,
+  totalReviewsCount: user.totalReviewsCount,
+  attendanceRate: user.attendanceRate,
+  averageAiScore: user.averageAiScore,
+  freeSessionCount: user.freeSessionCount,
+  freeSessionTarget: user.freeSessionTarget,
+  credentials: (user.credentials ?? []).map((cred) => ({
+    fileName: cred.fileName,
+    fileUrl: cred.fileurl,
+    fileType: cred.fileType,
+    fileSize: cred.fileSize,
+    status: cred.status,
+    uploadedAt: cred.uploadedAt,
+    reviewedAt: cred.reviewedAt,
+    rejectedAt: cred.rejectedAt,
+    rejectionReason: cred.rejectionReason
+  }))
 });

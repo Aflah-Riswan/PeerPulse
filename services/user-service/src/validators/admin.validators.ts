@@ -46,3 +46,12 @@ export const getAllUsersQuerySchema = z.object({
 });
 
 export type GetAllUsersQueryDto = z.infer<typeof getAllUsersQuerySchema>;
+
+export const userIdParamSchema = z.object({
+  id: z
+    .string()
+    .trim()
+    .regex(/^[0-9a-fA-F]{24}$/, "Invalid user ID format")
+});
+
+export type UserIdParamDto = z.infer<typeof userIdParamSchema>;

@@ -1,7 +1,7 @@
 import { Request, Response, NextFunction } from "express";
 import { IAdminUserController } from "../interfaces/admin-user.controller.interface.js";
 import { IAdminService } from "../../services/interfaces/admin-user.service.interface.js";
-import { getAllUsersQuerySchema } from "../../validators/admin.validators.js";
+import { getAllUsersQuerySchema, userIdParamSchema } from "../../validators/admin.validators.js";
 
 export class AdminUserController implements IAdminUserController {
   constructor(private readonly adminUserService: IAdminService) {}
@@ -13,6 +13,19 @@ export class AdminUserController implements IAdminUserController {
         success: true,
         message: "Users fetched successfully",
         data
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+  getUserById = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const { id } = userIdParamSchema.parse(req.params);
+      const user = await this.adminUserService.getUserById(id);
+      res.status(200).json({
+        success: true,
+        message: "user fecthed succesfully",
+        data: { user }
       });
     } catch (error) {
       next(error);
