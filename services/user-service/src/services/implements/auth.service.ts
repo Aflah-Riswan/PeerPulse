@@ -21,13 +21,15 @@ import { IOtpRepository } from "../../repositories/interface/otp.repository.js";
 import { AUTH_CONSTANTS } from "../../constants/auth.constants.js";
 import { INotificationClient } from "../../infrastructure/notifications/interface/notification.client.js";
 import { ITokenService } from "../interfaces/token.service.interface.js";
+import { IUserSearchClient } from "../../infrastructure/elasticsearch/interface/user-search.client.js";
 
 export class AuthService implements IAuthService {
   constructor(
     private readonly userRepository: IUserRepository,
     private readonly otpRepository: IOtpRepository,
     private readonly notificationClient: INotificationClient,
-    private readonly tokenService: ITokenService
+    private readonly tokenService: ITokenService,
+    private readonly userSearchClient: IUserSearchClient
   ) {}
 
   private async generateAndSendOtp(email: string): Promise<void> {
@@ -64,7 +66,11 @@ export class AuthService implements IAuthService {
       passwordHash: hashedPassword,
       emailVerified: true
     });
-    console.log(createdUser);
+
+    await this.userSearchClient.indexUser(createdUser).catch((err) => {
+      console.error("Failed to index user in Elasticsearch:", err);
+    });
+
     await this.otpRepository.clearEmailVerified(input.email);
     return toUserResponseDto(createdUser);
   }

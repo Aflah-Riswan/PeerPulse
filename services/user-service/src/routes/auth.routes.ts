@@ -15,17 +15,21 @@ import { OtpRespository } from "../repositories/implements/otp.repository.js";
 import { redisClient } from "../infrastructure/redis/redis.js";
 import { NotificationClient } from "../infrastructure/notifications/implements/notification.client.js";
 import { JwtTokenService } from "../services/implements/token.service.js";
+import { UserSearchClient } from "../infrastructure/elasticsearch/implements/user-search.client.js";
+import { esClient } from "../infrastructure/elasticsearch/elasticsearch.js";
 
 const router = Router();
 const userRepository = new UserRepository();
 const otpRepository = new OtpRespository(redisClient);
 const notificationClient = new NotificationClient();
 const tokenService = new JwtTokenService();
+const userSearchClient = new UserSearchClient(esClient);
 const authService = new AuthService(
   userRepository,
   otpRepository,
   notificationClient,
-  tokenService
+  tokenService,
+  userSearchClient
 );
 const authController = new AuthController(authService);
 router.post("/request-otp", validate(requestOtpSchema), authController.requestOtp);
