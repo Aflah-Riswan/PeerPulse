@@ -29,3 +29,17 @@ export interface PaginatedAdminUsers {
   users: IUserDocument[];
   pagination: PaginationMeta;
 }
+
+export interface AdminUserModerationUpdateInput {
+  status?: UserModerationStatus;
+  strikesCount?: number;
+  suspendedUntil?: Date | null;
+  adminNote?: string | null;
+}
+export interface AdminUpdateUserInput {
+  fullName?: string;
+  roles?: UserRole;
+  isVerifiedMentor?: boolean;
+  isProUnlocked?: boolean;
+  moderation?: AdminUserModerationUpdateInput;
+}

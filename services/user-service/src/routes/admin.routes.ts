@@ -24,4 +24,7 @@ router.get(
   authorize(USER_ROLES.ADMIN),
   adminUserController.getUserById
 );
+router.patch('/users/:id',authenticate,authorize(USER_ROLES.ADMIN),adminUserController.updateUser)
+
+
 export default router;

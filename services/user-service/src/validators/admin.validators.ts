@@ -54,4 +54,35 @@ export const userIdParamSchema = z.object({
     .regex(/^[0-9a-fA-F]{24}$/, "Invalid user ID format")
 });
 
+export const updateModerationSchema = z
+  .object({
+    status: z.enum(UserModerationStatus).optional(),
+    strikesCount: z.number().int("Strikes Must be an integer").min(0).max(100).optional(),
+    suspendedUntil: z.union([z.null(), z.coerce.date()]).optional(),
+    adminNote: z
+      .union([z.null(), z.string().trim().max(500, "Admin note cannot exceed 500 characters")])
+      .optional()
+  })
+   .refine((mod) => Object.values(mod).some((val) => val !== undefined), {
+    message: "At least one moderation field must be provided"
+  });
+
+export const updateAdminUserSchema = z
+  .object({
+    fullName: z
+      .string()
+      .trim()
+      .min(2, "Full Name must be at least 2 characters")
+      .max(100, "Full Name must be at most 100 characters")
+      .optional(),
+    roles: z.enum(UserRole).optional(),
+    isVerifiedMentor: z.boolean().optional(),
+    isProUnlocked: z.boolean().optional(),
+    moderation: updateModerationSchema.optional()
+  })
+  .refine((data) => Object.values(data).some((val) => val !== undefined), {
+    message: "At least one field must be provided to update"
+  });
+
+export type UpdateAdminUserDto = z.infer<typeof updateAdminUserSchema>;
 export type UserIdParamDto = z.infer<typeof userIdParamSchema>;

@@ -1,7 +1,11 @@
 import { Request, Response, NextFunction } from "express";
 import { IAdminUserController } from "../interfaces/admin-user.controller.interface.js";
 import { IAdminService } from "../../services/interfaces/admin-user.service.interface.js";
-import { getAllUsersQuerySchema, userIdParamSchema } from "../../validators/admin.validators.js";
+import {
+  getAllUsersQuerySchema,
+  updateAdminUserSchema,
+  userIdParamSchema
+} from "../../validators/admin.validators.js";
 
 export class AdminUserController implements IAdminUserController {
   constructor(private readonly adminUserService: IAdminService) {}
@@ -29,6 +33,21 @@ export class AdminUserController implements IAdminUserController {
       });
     } catch (error) {
       next(error);
+    }
+  };
+  
+  updateUser = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const { id } = userIdParamSchema.parse(req.params);
+      const body = updateAdminUserSchema.parse(req.body);
+      const user = await this.adminUserService.updateUser(id, body, req.user?.userId);
+      res.status(200).json({
+        success: true,
+        message: "User updated successfully",
+        data: { user }
+      });
+    } catch (error) {
+      next(error)
     }
   };
 }

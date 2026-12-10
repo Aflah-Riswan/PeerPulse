@@ -1,6 +1,7 @@
 import { IUserSearchClient } from "../../infrastructure/elasticsearch/interface/user-search.client.js";
 import { IUserDocument, UserModel } from "../../models/user.models.js";
 import {
+  AdminUpdateUserInput,
   AdminUserQueryParams,
   PaginatedAdminUsers,
   PaginationMeta
@@ -82,5 +83,46 @@ export class AdminRepository implements IAdminRepository {
   }
   async getUserById(userId: string): Promise<IUserDocument | null> {
     return await UserModel.findById(userId);
+  }
+  async updateUser(userId: string , data :AdminUpdateUserInput): Promise<IUserDocument | null> {
+    const  updateFields : Record<string , unknown> = {}
+    if(data.fullName !== undefined){
+      updateFields.fullName = data.fullName
+    }
+    if(data.roles !== undefined) {
+      updateFields.roles = data.roles
+    }
+    if(data.isProUnlocked !== undefined){
+      updateFields.isProUnlocked = data.isProUnlocked
+    }
+    if(data.isVerifiedMentor !== undefined) {
+      updateFields.isVerifiedMentor = data.isVerifiedMentor
+    }
+    if (data.moderation) {
+      if (data.moderation.status !== undefined) {
+        updateFields["moderation.status"] = data.moderation.status;
+      }
+      if (data.moderation.strikesCount !== undefined) {
+        updateFields["moderation.strikesCount"] = data.moderation.strikesCount;
+      }
+      if (data.moderation.suspendedUntil !== undefined) {
+        updateFields["moderation.suspendedUntil"] = data.moderation.suspendedUntil;
+      }
+      if (data.moderation.adminNote !== undefined) {
+        updateFields["moderation.adminNote"] = data.moderation.adminNote;
+      }
+    }
+    const updatedUser = await UserModel.findByIdAndUpdate(
+                        userId ,
+                        { $set : updateFields},
+                        {new : true , runValidators : true}
+    )
+    if(!updatedUser){
+      return null
+    }
+   await this.userSearchClient.indexUser(updatedUser).catch((err)=>{
+     console.error("Failed to sync updated user to Elasticsearch:", err);
+   })
+   return updatedUser
   }
 }
