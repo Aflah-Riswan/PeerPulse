@@ -23,6 +23,6 @@ COPY --from=builder /app/dist ./dist
 
 USER node
 
-EXPOSE 4001
+EXPOSE 5000
 
 CMD ["node", "dist/server.js"]
