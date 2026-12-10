@@ -1,4 +1,4 @@
-import { Client, estypes } from "@elastic/elasticsearch";
+import { Client, errors, estypes } from "@elastic/elasticsearch";
 import { IUserDocument } from "../../../models/user.models.js";
 import { AdminUserQueryParams } from "../../../types/admin.user.types.js";
 import { IUserSearchClient, UserSearchResult } from "../interface/user-search.client.js";
@@ -90,5 +90,15 @@ export class UserSearchClient implements IUserSearchClient {
       .map((hit) => hit._id)
       .filter((id): id is string => Boolean(id));
     return { userIds, total };
+  }
+  async deleteUser(userId: string): Promise<void> {
+    try {
+      await this.es.delete({ index: USER_INDEX, id: userId });
+    } catch (error) {
+      if (error instanceof errors.ResponseError && error.meta.statusCode === 404) {
+        return;
+      }
+      throw error;
+    }
   }
 }
