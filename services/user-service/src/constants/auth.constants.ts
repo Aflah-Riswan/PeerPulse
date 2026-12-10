@@ -1,3 +1,5 @@
+import { CookieOptions } from "express";
+
 export const AUTH_CONSTANTS = {
   SALT_ROUNDS: 12,
   OTP_TTL_SECONDS: 5 * 60,
@@ -10,3 +12,14 @@ export const USER_ROLES = {
   USER: "user",
   ADMIN: "admin"
 } as const;
+
+export const REFRESH_COOKIE_NAME = "refreshToken";
+
+export const REFRESH_COOKIE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+
+export const REFRESH_COOKIE_OPTIONS: CookieOptions = {
+  httpOnly: true,
+  secure: false,
+  sameSite: "lax",
+  path: "/"
+};

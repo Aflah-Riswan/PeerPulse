@@ -12,6 +12,11 @@ import {
 import { loginSchema } from "../../validators/auth.validators.js";
 
 import { AppError } from "../../errors/app-errors.js";
+import {
+  REFRESH_COOKIE_MAX_AGE_MS,
+  REFRESH_COOKIE_NAME,
+  REFRESH_COOKIE_OPTIONS
+} from "../../constants/auth.constants.js";
 
 export class AuthController implements IAuthController {
   constructor(private readonly authService: IAuthService) {}
@@ -109,12 +114,12 @@ export class AuthController implements IAuthController {
     try {
       const parsed = loginSchema.parse(req.body);
       const { user, accessToken, refreshToken } = await this.authService.login(parsed);
-      res.cookie("refreshToken", refreshToken, {
-        httpOnly: true,
-        secure: false,
-        sameSite: "strict",
-        maxAge: 7 * 24 * 60 * 60 * 1000
+
+      res.cookie(REFRESH_COOKIE_NAME, refreshToken, {
+        ...REFRESH_COOKIE_OPTIONS,
+        maxAge: REFRESH_COOKIE_MAX_AGE_MS
       });
+
       res.status(200).json({
         success: true,
         message: "Login successful",
@@ -129,17 +134,28 @@ export class AuthController implements IAuthController {
   };
   refreshToken = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const { refreshToken } = req.body as { refreshToken?: string };
-
-      const data = await this.authService.refreshAccessToken(refreshToken as string);
-
-      if (!refreshToken || typeof refreshToken !== "string" || !refreshToken.trim()) {
-        throw new AppError("Refresh token is required", 400);
+      const token = req.cookies?.[REFRESH_COOKIE_NAME] as string | undefined;
+      if (!token || typeof token !== "string" || !token.trim()) {
+        throw new AppError("Refresh token is missing", 401);
       }
+
+      const data = await this.authService.refreshAccessToken(token);
+
       res.status(200).json({
         success: true,
         message: "Access token refreshed successfully",
         data
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+  logout = async (_req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      res.clearCookie(REFRESH_COOKIE_NAME, REFRESH_COOKIE_OPTIONS);
+      res.status(200).json({
+        success: true,
+        message: "Logged out successfully"
       });
     } catch (error) {
       next(error);

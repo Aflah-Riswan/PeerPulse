@@ -41,4 +41,5 @@ router.post("/verify-reset-otp", validate(verifyResetOtpSchema), authController.
 router.post("/reset-password", validate(resetPasswordSchema), authController.resetPassword);
 router.post("/login", authController.login);
 router.post("/refresh", authController.refreshToken);
+router.post("/logout", authController.logout);
 export default router;
