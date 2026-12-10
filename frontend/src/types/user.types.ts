@@ -1,11 +1,11 @@
 
-export type UserRole = "USER" | "ADMIN";
+export type UserRole = "user" | "admin";
 
 export interface AuthUser {
   id: string;
   fullName: string;
   email: string;
-  roles: UserRole | UserRole[];
+  roles: UserRole;
 }
 
 export interface RegisterRequest {
@@ -38,7 +38,6 @@ export interface ApiResponse<T = undefined> {
 export interface LoginResponseData {
   user: AuthUser;
   accessToken: string;
-  refreshToken: string;
 }
 
 export interface RefreshResponseData {
@@ -48,7 +47,6 @@ export interface RefreshResponseData {
 export interface AuthState {
   user: AuthUser | null;
   accessToken: string | null;
-  refreshToken: string | null;
   isAuthenticated: boolean;
   isInitialized: boolean;
   pendingEmail: string | null;

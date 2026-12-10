@@ -2,14 +2,21 @@ import { LogOut, Mail, ShieldCheck, Wrench } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { ROUTES } from "../../constants/routes.constants";
 import { tokenUtil } from "../../utils/token.util";
+import { authService } from "../../services/auth.service";
 
 export const HomePage = () => {
   const navigate = useNavigate();
   const user = tokenUtil.getStoredUser();
 
-  const handleLogout = () => {
-    tokenUtil.clearAuthSession();
-    navigate(ROUTES.LOGIN, { replace: true });
+  const handleLogout = async () => {
+   try {
+     await authService.logout()
+   } catch {
+    console.log(" error found in logout : ")
+   }finally {
+     tokenUtil.clearAuthSession()
+     navigate(ROUTES.LOGIN , {replace : true} )
+   }
   };
 
   const formattedRoles = Array.isArray(user?.roles)

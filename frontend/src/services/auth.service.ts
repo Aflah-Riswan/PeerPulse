@@ -46,4 +46,8 @@ export const authService = {
     const response = await apiClient.post<ApiResponse>(API_ENDPOINTS.AUTH.RESET_PASSWORD, payload);
     return response.data;
   },
+  logout : async () : Promise<ApiResponse>=> {
+   const  { data } = await apiClient.post<ApiResponse>(API_ENDPOINTS.AUTH.LOGOUT)
+   return data 
+  }
 };

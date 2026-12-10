@@ -8,12 +8,6 @@ export const tokenUtil =  {
     setAccessToken(token : string) : void{
         localStorage.setItem(STORAGE_KEYS.ACCESS_TOKEN , token)
     },
-    getRefreshToken() : string | null {
-        return localStorage.getItem(STORAGE_KEYS.REFRESH_TOKEN)
-    },
-    setRefreshToken(token : string) : void {
-       localStorage.setItem(STORAGE_KEYS.REFRESH_TOKEN , token)
-    },
     getStoredUser() : AuthUser | null {
         const rawUser = localStorage.getItem(STORAGE_KEYS.USER)
         if(!rawUser) return null
@@ -21,6 +15,7 @@ export const tokenUtil =  {
             return JSON.parse(rawUser) as AuthUser
 
         } catch (error) {
+          console.error("error found storaed user : ",error)
             localStorage.removeItem(STORAGE_KEYS.USER)
             return null
         }
@@ -31,15 +26,12 @@ export const tokenUtil =  {
     setAuthSession(data: {
     user: AuthUser;
     accessToken: string;
-    refreshToken: string;
   }): void {
     this.setAccessToken(data.accessToken);
-    this.setRefreshToken(data.refreshToken);
     this.setStoredUser(data.user);
   },
   clearAuthSession(): void {
     localStorage.removeItem(STORAGE_KEYS.ACCESS_TOKEN);
-    localStorage.removeItem(STORAGE_KEYS.REFRESH_TOKEN);
     localStorage.removeItem(STORAGE_KEYS.USER);
   },
   getPendingEmail(): string | null {
