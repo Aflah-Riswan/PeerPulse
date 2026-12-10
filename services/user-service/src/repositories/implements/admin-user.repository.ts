@@ -84,19 +84,19 @@ export class AdminRepository implements IAdminRepository {
   async getUserById(userId: string): Promise<IUserDocument | null> {
     return await UserModel.findById(userId);
   }
-  async updateUser(userId: string , data :AdminUpdateUserInput): Promise<IUserDocument | null> {
-    const  updateFields : Record<string , unknown> = {}
-    if(data.fullName !== undefined){
-      updateFields.fullName = data.fullName
+  async updateUser(userId: string, data: AdminUpdateUserInput): Promise<IUserDocument | null> {
+    const updateFields: Record<string, unknown> = {};
+    if (data.fullName !== undefined) {
+      updateFields.fullName = data.fullName;
     }
-    if(data.roles !== undefined) {
-      updateFields.roles = data.roles
+    if (data.roles !== undefined) {
+      updateFields.roles = data.roles;
     }
-    if(data.isProUnlocked !== undefined){
-      updateFields.isProUnlocked = data.isProUnlocked
+    if (data.isProUnlocked !== undefined) {
+      updateFields.isProUnlocked = data.isProUnlocked;
     }
-    if(data.isVerifiedMentor !== undefined) {
-      updateFields.isVerifiedMentor = data.isVerifiedMentor
+    if (data.isVerifiedMentor !== undefined) {
+      updateFields.isVerifiedMentor = data.isVerifiedMentor;
     }
     if (data.moderation) {
       if (data.moderation.status !== undefined) {
@@ -113,16 +113,24 @@ export class AdminRepository implements IAdminRepository {
       }
     }
     const updatedUser = await UserModel.findByIdAndUpdate(
-                        userId ,
-                        { $set : updateFields},
-                        {new : true , runValidators : true}
-    )
-    if(!updatedUser){
-      return null
+      userId,
+      { $set: updateFields },
+      { new: true, runValidators: true }
+    );
+    if (!updatedUser) {
+      return null;
     }
-   await this.userSearchClient.indexUser(updatedUser).catch((err)=>{
-     console.error("Failed to sync updated user to Elasticsearch:", err);
-   })
-   return updatedUser
+    await this.userSearchClient.indexUser(updatedUser).catch((err) => {
+      console.error("Failed to sync updated user to Elasticsearch:", err);
+    });
+    return updatedUser;
+  }
+  async deleteUser(userId: string): Promise<IUserDocument | null> {
+    const deletedUser = await UserModel.findByIdAndDelete(userId);
+    if (!deletedUser) return null;
+    await this.userSearchClient.deleteUser(userId).catch((err) => {
+      console.error("Failed to remove deleted user from Elasticsearch:", err);
+    });
+    return deletedUser;
   }
 }

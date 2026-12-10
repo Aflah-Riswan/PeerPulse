@@ -60,6 +60,15 @@ export class AdminUserService implements IAdminService {
     if (!updatedUser) {
       throw new AppError("User is not found", 404, true);
     }
-    return toAdminUserDetailResponseDto(updatedUser)
+    return toAdminUserDetailResponseDto(updatedUser);
+  }
+  async deleteUser(userId: string, currentAdminId?: string): Promise<void> {
+    if (currentAdminId && currentAdminId === userId) {
+      throw new AppError("You cannot delete your own account", 400, true);
+    }
+    const deletedUser = await this.adminRepository.deleteUser(userId);
+    if (!deletedUser) {
+      throw new AppError("User is not found", 404, true);
+    }
   }
 }

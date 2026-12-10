@@ -35,7 +35,7 @@ export class AdminUserController implements IAdminUserController {
       next(error);
     }
   };
-  
+
   updateUser = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       const { id } = userIdParamSchema.parse(req.params);
@@ -47,7 +47,19 @@ export class AdminUserController implements IAdminUserController {
         data: { user }
       });
     } catch (error) {
-      next(error)
+      next(error);
+    }
+  };
+  deleteUser = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const { id } = userIdParamSchema.parse(req.params);
+      await this.adminUserService.deleteUser(id, req.user?.userId);
+      res.status(200).json({
+        success: true,
+        message: "User deleted successfully"
+      });
+    } catch (error) {
+      next(error);
     }
   };
 }

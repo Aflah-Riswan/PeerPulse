@@ -63,7 +63,7 @@ export const updateModerationSchema = z
       .union([z.null(), z.string().trim().max(500, "Admin note cannot exceed 500 characters")])
       .optional()
   })
-   .refine((mod) => Object.values(mod).some((val) => val !== undefined), {
+  .refine((mod) => Object.values(mod).some((val) => val !== undefined), {
     message: "At least one moderation field must be provided"
   });
 
