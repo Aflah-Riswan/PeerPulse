@@ -26,7 +26,7 @@ export class JwtTokenService implements ITokenService {
   verifyAccessToken(token: string): TokenPayload {
     try {
       return jwt.verify(token, env.JWT_ACCESS_SECRET) as TokenPayload;
-    } catch {
+    } catch  {
       throw new AppError("Invalid or expired access token", 401);
     }
   }

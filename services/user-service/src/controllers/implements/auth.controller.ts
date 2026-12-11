@@ -153,6 +153,7 @@ export class AuthController implements IAuthController {
   logout = async (_req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       res.clearCookie(REFRESH_COOKIE_NAME, REFRESH_COOKIE_OPTIONS);
+      res.clearCookie(REFRESH_COOKIE_NAME, { ...REFRESH_COOKIE_OPTIONS, path: "/" })
       res.status(200).json({
         success: true,
         message: "Logged out successfully"

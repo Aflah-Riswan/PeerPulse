@@ -43,6 +43,7 @@ export interface LoginResponseDto {
 }
 
 export interface RefreshTokenResponseDto {
+  user : UserResponseDto
   accessToken: string;
 }
 

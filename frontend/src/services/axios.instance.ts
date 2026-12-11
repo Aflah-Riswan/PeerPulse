@@ -21,8 +21,8 @@ const PUBLIC_AUTH_PATHS: string[] = [
   API_ENDPOINTS.AUTH.RESET_PASSWORD,
 ];
 let onUnauthorizedHandler: (() => void) | null = null;
-let refreshPromise: Promise<string> | null = null;
-export const setUnauthorizedHandler = (handler: () => void): void => {
+let refreshPromise: Promise<RefreshResponseData> | null = null;
+export const setUnauthorizedHandler = (handler: (() => void) | null ) : void => {
   onUnauthorizedHandler = handler;
 };
 export const apiClient = axios.create({
@@ -42,19 +42,28 @@ apiClient.interceptors.request.use(
   },
   (error) => Promise.reject(error),
 );
-const refreshAccessToken = async (): Promise<string> => {
-  const { data } = await axios.post<ApiResponse<RefreshResponseData>>(
-    `${API_BASE_URL}${API_ENDPOINTS.AUTH.REFRESH}`,
-    {},
-    { withCredentials: true },
-  );
-  const newAccessToken = data.data?.accessToken;
-  if (!newAccessToken) {
-    throw new Error("Missing access token in refresh response");
+
+export const refreshSession = async (): Promise<RefreshResponseData> => {
+  if (!refreshPromise) {
+    refreshPromise = (async () => {
+      const { data } = await axios.post<ApiResponse<RefreshResponseData>>(
+        `${API_BASE_URL}${API_ENDPOINTS.AUTH.REFRESH}`,
+        {},
+        { withCredentials: true },
+      );
+      const sessionData = data.data;
+      if (!sessionData?.accessToken) {
+        throw new Error("Missing access token in refresh response");
+      }
+      tokenUtil.setAccessToken(sessionData.accessToken);
+      return sessionData;
+    })().finally(() => {
+      refreshPromise = null;
+    });
   }
-  tokenUtil.setAccessToken(newAccessToken);
-  return newAccessToken;
+  return refreshPromise;
 };
+
 apiClient.interceptors.response.use(
   (response) => response,
   async (error: AxiosError) => {
@@ -70,12 +79,7 @@ apiClient.interceptors.response.use(
     }
     originalRequest._retry = true;
     try {
-      if (!refreshPromise) {
-        refreshPromise = refreshAccessToken().finally(() => {
-          refreshPromise = null;
-        });
-      }
-      const newAccessToken = await refreshPromise;
+      const { accessToken: newAccessToken } = await refreshSession();
       originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
       return apiClient(originalRequest);
     } catch (refreshError) {

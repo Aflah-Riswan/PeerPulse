@@ -1,27 +1,20 @@
 import { LogOut, Mail, ShieldCheck, Wrench } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { ROUTES } from "../../constants/routes.constants";
-import { tokenUtil } from "../../utils/token.util";
-import { authService } from "../../services/auth.service";
+import { useAppDispatch, useAppSelector } from "../../store/hooks";
+import { logoutUser } from "../../store/auth.slice";
 
 export const HomePage = () => {
   const navigate = useNavigate();
-  const user = tokenUtil.getStoredUser();
+ const dispatch = useAppDispatch()
+ const { user } = useAppSelector((state)=>state.auth)
 
   const handleLogout = async () => {
-   try {
-     await authService.logout()
-   } catch {
-    console.log(" error found in logout : ")
-   }finally {
-     tokenUtil.clearAuthSession()
-     navigate(ROUTES.LOGIN , {replace : true} )
-   }
+    await  dispatch(logoutUser())
+     navigate(ROUTES.LOGIN, { replace: true });
   };
 
-  const formattedRoles = Array.isArray(user?.roles)
-    ? user.roles.join(", ")
-    : user?.roles;
+  
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-sky-50/50 to-sky-100/60 px-4 flex items-center justify-center">
@@ -61,7 +54,7 @@ export const HomePage = () => {
                 Role
               </span>
               <span className="font-semibold capitalize text-slate-800">
-                {formattedRoles}
+                {user.roles}
               </span>
             </div>
 

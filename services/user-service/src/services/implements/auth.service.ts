@@ -104,7 +104,7 @@ export class AuthService implements IAuthService {
 
   async verifyOtp(input: VerifyOtpDto): Promise<void> {
     const record = await this.otpRepository.getOtp(input.email);
-    console.log(record);
+    
     if (!record) {
       throw new AppError("Otp is not requested or expired", 400);
     }
@@ -129,9 +129,7 @@ export class AuthService implements IAuthService {
     if (!user) {
       throw new AppError("Invalid Email or Password", 401);
     }
-    console.log(user);
     const isPasswordValid = await bcrypt.compare(input.password, user.passwordHashed);
-    console.log("reached inside login");
     if (!isPasswordValid) {
       throw new AppError("Invalid Password", 401);
     }
@@ -159,6 +157,7 @@ export class AuthService implements IAuthService {
     });
 
     return {
+      user:toUserResponseDto(user),
       accessToken: tokens.accessToken
     };
   }

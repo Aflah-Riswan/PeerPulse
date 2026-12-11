@@ -41,6 +41,7 @@ export interface LoginResponseData {
 }
 
 export interface RefreshResponseData {
+  user:AuthUser
   accessToken: string;
 }
 

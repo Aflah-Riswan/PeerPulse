@@ -10,11 +10,13 @@ import { authService } from "../../services/auth.service";
 import { getErrorMessage } from "../../utils/error.utils";
 import { tokenUtil } from "../../utils/token.util";
 import { loginSchema, type LoginFormData } from "../../validators/auth.validators";
+import { setCredentials } from "../../store/auth.slice";
+import { useAppDispatch } from "../../store/hooks";
 
 export const LoginPage = () => {
   const navigate = useNavigate();
   const location = useLocation();
-
+  const dispatch = useAppDispatch();
   const [serverError, setServerError] = useState<string | null>(null);
   const [infoMessage, setInfoMessage] = useState<string | null>((location.state as { message?: string } | null)?.message ?? null);
   const [showPassword, setShowPassword] = useState(false);
@@ -41,12 +43,12 @@ export const LoginPage = () => {
         email: data.email,
         password: data.password,
       });
-
       if (!response.data) {
         throw new Error("Missing authentication data in server response.");
       }
 
-      tokenUtil.setAuthSession(response.data);
+      tokenUtil.setAccessToken(response.data.accessToken);
+      dispatch(setCredentials(response.data.user));
       navigate(ROUTES.HOME, { replace: true });
     } catch (error) {
       setServerError(getErrorMessage(error, "Login failed. Please check your credentials."));
