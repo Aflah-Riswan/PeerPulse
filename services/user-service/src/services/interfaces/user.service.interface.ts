@@ -1,5 +1,8 @@
-import { UserResponseDto } from "../../dtos/auth.dtos.js";
+import { UserHomeDto } from "../../dtos/user-profile.dtos.js";
+
+
+
 
 export interface IUserService {
-  getHomeData(userId: string): Promise<UserResponseDto>;
+  getHomeData(userId: string): Promise<UserHomeDto>;
 }
