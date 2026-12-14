@@ -13,7 +13,13 @@ export const API_ENDPOINTS = {
     VERIFY_RESET_OTP: "/auth/verify-reset-otp",
     RESET_PASSWORD: "/auth/reset-password",
   },
-  USERS : {
-    HOME: "/users/home",
-  }
-};
+  USERS: {
+    HOME: "/users/home"
+  },
+  ADMIN: {
+    DASHBOARD: "/admin/dashboard",
+    USERS: "/admin/users",
+    USER_BY_ID: (id: string) => `/admin/users/${id}`,
+    USER_MODERATION: (id: string) => `/admin/users/${id}/moderation`,
+  },
+}

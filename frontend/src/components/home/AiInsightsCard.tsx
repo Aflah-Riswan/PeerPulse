@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   Sparkles,
 } from "lucide-react";
+import { Cell, Pie, PieChart } from "recharts";
 import { DashboardCard } from "../common/DashboardCard";
 import type { UserHomeDto } from "../../types/user-profile.types";
 
@@ -27,8 +28,10 @@ export const AiInsightsCard = ({
 }: AiInsightsCardProps) => {
   const hasAiExam = user.averageAiScore > 0;
   const clampedScore = Math.min(100, Math.max(0, user.averageAiScore));
-  const circumference = 2 * Math.PI * 28;
-  const strokeDashoffset = circumference * (1 - clampedScore / 100);
+  const gaugeData = [
+    { name: "Score", value: clampedScore, color: "#6366f1" },
+    { name: "Remaining", value: 100 - clampedScore, color: "#e2e8f0" },
+  ];
 
   return (
     <DashboardCard
@@ -90,27 +93,27 @@ export const AiInsightsCard = ({
               </span>
             </div>
 
-            {/* Dynamic Score Gauge */}
+            {/* Dynamic Score Gauge (Recharts) */}
             <div className="relative flex h-16 w-16 shrink-0 items-center justify-center">
-              <svg className="h-full w-full -rotate-90" viewBox="0 0 64 64">
-                <circle
-                  cx="32"
-                  cy="32"
-                  r="28"
-                  className="fill-none stroke-slate-200"
-                  strokeWidth="6"
-                />
-                <circle
-                  cx="32"
-                  cy="32"
-                  r="28"
-                  className="fill-none stroke-indigo-500 transition-all duration-300"
-                  strokeWidth="6"
-                  strokeLinecap="round"
-                  strokeDasharray={circumference}
-                  strokeDashoffset={strokeDashoffset}
-                />
-              </svg>
+              <PieChart width={64} height={64}>
+                <Pie
+                  data={gaugeData}
+                  dataKey="value"
+                  cx="50%"
+                  cy="50%"
+                  innerRadius={24}
+                  outerRadius={30}
+                  startAngle={90}
+                  endAngle={-270}
+                  stroke="none"
+                  cornerRadius={4}
+                  isAnimationActive={false}
+                >
+                  {gaugeData.map((entry) => (
+                    <Cell key={entry.name} fill={entry.color} />
+                  ))}
+                </Pie>
+              </PieChart>
               <span className="absolute text-sm font-extrabold text-slate-900">
                 {clampedScore}%
               </span>

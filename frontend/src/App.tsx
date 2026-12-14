@@ -10,16 +10,20 @@ import { useAppDispatch } from "./store/hooks";
 import { useEffect } from "react";
 import { setUnauthorizedHandler } from "./services/axios.instance";
 import { clearCredentials, initializeAuth } from "./store/auth.slice";
+import { AdminDashboardPage } from "./pages/admin/AdminDashboardPage";
+import { AdminUsersPage } from "./pages/admin/AdminUsersPage";
+import { AdminProtectedRoutes } from "./components/guards/AdminProtectedRoutes";
+import { AdminUserDetailsPage } from "./pages/admin/AdminUserDetailsPage";
 
 export function App() {
-  const dispatch = useAppDispatch()
-  useEffect(()=>{
-    setUnauthorizedHandler(()=>{
-      dispatch(clearCredentials())
-    })
-    void dispatch(initializeAuth())
-    return () => setUnauthorizedHandler(null)
-  },[dispatch])
+  const dispatch = useAppDispatch();
+  useEffect(() => {
+    setUnauthorizedHandler(() => {
+      dispatch(clearCredentials());
+    });
+    void dispatch(initializeAuth());
+    return () => setUnauthorizedHandler(null);
+  }, [dispatch]);
   return (
     <BrowserRouter>
       <Routes>
@@ -28,15 +32,20 @@ export function App() {
         <Route element={<PublicRoute />}>
           <Route path={ROUTES.SIGNUP} element={<SignupPage />} />
           <Route path={ROUTES.LOGIN} element={<LoginPage />} />
-          <Route path={ROUTES.FORGOT_PASSWORD} element={<ForgotPasswordPage/>} />
+          <Route path={ROUTES.FORGOT_PASSWORD} element={<ForgotPasswordPage />} />
         </Route>
 
         <Route element={<ProtectedRoute />}>
           <Route path={ROUTES.HOME} element={<HomePage />} />
         </Route>
 
-        <Route path="*" element={<Navigate to={ROUTES.HOME} replace />} />
+        <Route element={<AdminProtectedRoutes/>}>
+          <Route path={ROUTES.ADMIN_DASHBOARD} element={<AdminDashboardPage />} />
+          <Route path={ROUTES.ADMIN_USER} element={<AdminUsersPage />} />
+          <Route path={ROUTES.ADMIN_USER_DETAILS} element={<AdminUserDetailsPage/>} />
+        </Route>
 
+        <Route path="*" element={<Navigate to={ROUTES.HOME} replace />} />
       </Routes>
     </BrowserRouter>
   );

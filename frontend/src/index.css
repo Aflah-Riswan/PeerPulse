@@ -5,3 +5,56 @@
     @apply bg-slate-50 text-slate-900 antialiased;
   }
 }
+
+/* Scoped Admin Portal Theme Variables (Dark default, Light via data-admin-theme="light") */
+.admin-theme-root {
+  --admin-bg: #090d16;
+  --admin-sidebar-bg: #0d121f;
+  --admin-header-bg: rgba(13, 18, 31, 0.92);
+  --admin-card-bg: #111827;
+  --admin-card-hover: #162032;
+  --admin-input-bg: #0b111d;
+  --admin-border: #1f293d;
+  --admin-border-subtle: #172033;
+
+  --admin-primary: #6366f1;
+  --admin-primary-hover: #4f46e5;
+  --admin-primary-light: rgba(99, 102, 241, 0.15);
+
+  --admin-success: #10b981;
+  --admin-warning: #f59e0b;
+  --admin-danger: #ef4444;
+  --admin-blue: #3b82f6;
+
+  --admin-text-main: #f8fafc;
+  --admin-text-muted: #94a3b8;
+  --admin-text-dim: #64748b;
+
+  background-color: var(--admin-bg);
+  color: var(--admin-text-main);
+}
+
+.admin-theme-root[data-admin-theme="light"] {
+  --admin-bg: #f8fafc;
+  --admin-sidebar-bg: #ffffff;
+  --admin-header-bg: rgba(255, 255, 255, 0.92);
+  --admin-card-bg: #ffffff;
+  --admin-card-hover: #f1f5f9;
+  --admin-input-bg: #f8fafc;
+  --admin-border: #e2e8f0;
+  --admin-border-subtle: #edf2f7;
+
+  --admin-text-main: #0f172a;
+  --admin-text-muted: #475569;
+  --admin-text-dim: #94a3b8;
+}
+
+.admin-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.admin-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.3);
+  border-radius: 999px;
+}

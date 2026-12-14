@@ -12,6 +12,7 @@ import { tokenUtil } from "../../utils/token.util";
 import { loginSchema, type LoginFormData } from "../../validators/auth.validators";
 import { setCredentials } from "../../store/auth.slice";
 import { useAppDispatch } from "../../store/hooks";
+import { API_ENDPOINTS } from "../../constants/api.constants";
 
 export const LoginPage = () => {
   const navigate = useNavigate();
@@ -49,7 +50,8 @@ export const LoginPage = () => {
 
       tokenUtil.setAccessToken(response.data.accessToken);
       dispatch(setCredentials(response.data.user));
-      navigate(ROUTES.HOME, { replace: true });
+      const target = response.data.user?.roles === 'admin' ? ROUTES.ADMIN_DASHBOARD :  ROUTES.HOME
+      navigate(target, { replace: true });
     } catch (error) {
       setServerError(getErrorMessage(error, "Login failed. Please check your credentials."));
     }
