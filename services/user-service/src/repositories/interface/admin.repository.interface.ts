@@ -1,6 +1,7 @@
 import { ModerationHistoryDocument } from "../../models/moderationHistory.models.js";
 import { IUserDocument } from "../../models/user.models.js";
 import {
+  AdminDashboardRawData,
   AdminUpdateUserInput,
   AdminUserQueryParams,
   ModerationUserUpdate,
@@ -13,6 +14,7 @@ export interface IAdminRepository {
   getUserById(userId: string): Promise<IUserDocument | null>;
   getModerationHistoryByUserId(userId:string) : Promise<ModerationHistoryDocument[]>
   updateUser(userId: string, data: AdminUpdateUserInput): Promise<IUserDocument | null>;
+  getDashboardStats(sevenDaysAgo: Date, thirtyDaysAgoStart: Date): Promise<AdminDashboardRawData>;
   applyModerationAction(
     userId : string , 
     moderationUpdate:ModerationUserUpdate , 

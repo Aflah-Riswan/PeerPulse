@@ -69,6 +69,18 @@ export class AdminUserController implements IAdminUserController {
     next(error);
   }
 };
+getDashboard = async(_req: Request, res: Response, next: NextFunction): Promise<void> => {
+   try {
+    const data = await this.adminUserService.getDashboard()
+     res.status(200).json({
+      success: true,
+      message: "Dashboard fetched successfully",
+      data
+    });
+   } catch (error) {
+    next(error)
+   }
+}
   deleteUser = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       const { id } = userIdParamSchema.parse(req.params);

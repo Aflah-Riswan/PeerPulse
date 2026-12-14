@@ -1,6 +1,8 @@
 import {
+  AdminDashboardResponseDto,
   AdminUserDetailsResponseDto,
   PaginatedAdminUsersResponseDto,
+  toAdminDashboardDto,
   toAdminUserDetailResponseDto,
   toPaginatedAdminUserDto
 } from "../../dtos/admin-user.dtos.js";
@@ -56,11 +58,7 @@ export class AdminUserService implements IAdminService {
     data: ApplyModerationActionInput,
     currentAdminId?: string
   ): Promise<AdminUserDetailsResponseDto> {
-    if (
-      currentAdminId &&
-      currentAdminId === userId &&
-      data.action !== ModerationAction.ACTIVATED
-    ) {
+    if (currentAdminId && currentAdminId === userId && data.action !== ModerationAction.ACTIVATED) {
       throw new AppError("You cannot moderate your own account", 400, true);
     }
 
@@ -124,6 +122,16 @@ export class AdminUserService implements IAdminService {
 
     const history = await this.adminRepository.getModerationHistoryByUserId(userId);
     return toAdminUserDetailResponseDto(updatedUser, history);
+  }
+
+  async getDashboard(): Promise<AdminDashboardResponseDto> {
+    const now = new Date();
+    const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+    const thirtyDaysAgoStart = new Date(
+      Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - 29)
+    );
+    const raw = await this.adminRepository.getDashboardStats(sevenDaysAgo, thirtyDaysAgoStart);
+    return toAdminDashboardDto(raw, thirtyDaysAgoStart);
   }
 
   async deleteUser(userId: string, currentAdminId?: string): Promise<void> {

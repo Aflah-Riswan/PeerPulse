@@ -19,6 +19,12 @@ const authenticate = createAuthenticateMiddleware(tokenService);
 
 router.get("/users", authenticate, authorize(USER_ROLES.ADMIN), adminUserController.getAllUsers);
 router.get(
+  "/dashboard",
+  authenticate,
+  authorize(USER_ROLES.ADMIN),
+  adminUserController.getDashboard
+);
+router.get(
   "/users/:id",
   authenticate,
   authorize(USER_ROLES.ADMIN),

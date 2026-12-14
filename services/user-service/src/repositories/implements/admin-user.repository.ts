@@ -5,13 +5,15 @@ import {
 } from "../../models/moderationHistory.models.js";
 import { IUserDocument, UserModel } from "../../models/user.models.js";
 import {
+  AdminDashboardRawData,
   AdminUpdateUserInput,
   AdminUserQueryParams,
   ModerationUserUpdate,
   PaginatedAdminUsers,
   PaginationMeta
 } from "../../types/admin.user.types.js";
-import { ModerationAction } from "../../types/moderation.types.js";
+import { ModerationAction, UserModerationStatus } from "../../types/moderation.types.js";
+import { CredentialStatus } from "../../types/user.types.js";
 import { IAdminRepository } from "../interface/admin.repository.interface.js";
 import { QueryFilter } from "mongoose";
 export class AdminRepository implements IAdminRepository {
@@ -170,6 +172,54 @@ export class AdminRepository implements IAdminRepository {
     });
 
     return updatedUser;
+  }
+  async getDashboardStats(
+    sevenDaysAgo: Date,
+    thirtyDaysAgoStart: Date
+  ): Promise<AdminDashboardRawData> {
+    const [
+      totalUsers,
+      newUsersThisWeek,
+      verifiedMentorsCount,
+      suspendedUsersCount,
+      bannedUsersCount,
+      pendingVerificationsCount,
+      pendingVerificationUsers,
+      growthRows
+    ] = await Promise.all([
+      UserModel.countDocuments(),
+      UserModel.countDocuments({ createdAt: { $gte: sevenDaysAgo } }),
+      UserModel.countDocuments({ isVerifiedMentor: true }),
+      UserModel.countDocuments({ "moderation.status": UserModerationStatus.SUSPENDED }),
+      UserModel.countDocuments({ "moderation.status": UserModerationStatus.BANNED }),
+      UserModel.countDocuments({ "credentials.status": CredentialStatus.PENDING }),
+      UserModel.find({ "credentials.status": CredentialStatus.PENDING })
+        .sort({ updatedAt: -1 })
+        .limit(20),
+      UserModel.aggregate<{ _id: string; registrations: number; verifiedMentors: number }>([
+        { $match: { createdAt: { $gte: thirtyDaysAgoStart } } },
+        {
+          $group: {
+            _id: { $dateToString: { format: "%Y-%m-%d", date: "$createdAt" } },
+            registrations: { $sum: 1 },
+            verifiedMentors: {
+              $sum: { $cond: ["$isVerifiedMentor", 1, 0] }
+            }
+          }
+        },
+        {$sort : {_id : 1} }
+      ])
+    ]);
+     return {
+      totalUsers,
+      newUsersThisWeek,
+      verifiedMentorsCount,
+      suspendedUsersCount,
+      bannedUsersCount,
+      pendingVerificationsCount,
+      pendingVerificationUsers,
+      growthRows
+    };
   }
   async deleteUser(userId: string): Promise<IUserDocument | null> {
     const deletedUser = await UserModel.findByIdAndDelete(userId);

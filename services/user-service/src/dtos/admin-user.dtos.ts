@@ -1,6 +1,6 @@
 import { ModerationHistoryDocument } from "../models/moderationHistory.models.js";
 import { IUserDocument } from "../models/user.models.js";
-import { PaginatedAdminUsers, PaginationMeta } from "../types/admin.user.types.js";
+import { AdminDashboardRawData, DailyUserGrowthPoint, PaginatedAdminUsers, PaginationMeta } from "../types/admin.user.types.js";
 import { ModerationAction, UserModerationStatus } from "../types/moderation.types.js";
 import { UserActiveSession } from "../types/session.types.js";
 import { AuthProvider, CredentialStatus, UserRole } from "../types/user.types.js";
@@ -156,3 +156,123 @@ export const toAdminUserDetailResponseDto = (
   activeContent: [],
   moderationHistory: moderationHistory.map(toModerationHistoryItemDto)
 });
+
+export interface PendingVerificationDto {
+  userId: string;
+  fullName: string;
+  email: string;
+  avatarUrl: string;
+  joinedAt: Date;
+  submittedAt: Date;
+  highlightedSkills: string[];
+  documents: AdminUserCredentialDto[];
+}
+
+export interface AdminDashboardResponseDto {
+  metrics: {
+    totalUsers: number;
+    newUsersThisWeek: number;
+    verifiedMentorsCount: number;
+    suspendedUsersCount: number;
+    bannedUsersCount: number;
+    pendingVerificationsCount: number;
+    platformRevenue: number;
+    activeLiveSessions: number;
+    actionRequiredCount: number;
+  };
+  userGrowth: {
+    totalLast30Days: number;
+    growthPercent: number;
+    avgPerDay: number;
+    peakCount: number;
+    series: DailyUserGrowthPoint[];
+  };
+  pendingVerifications: PendingVerificationDto[];
+}
+
+const mapCredential = (cred: IUserDocument["credentials"][number]): AdminUserCredentialDto => ({
+  fileName: cred.fileName,
+  fileUrl: cred.fileurl,
+  fileType: cred.fileType,
+  fileSize: cred.fileSize,
+  status: cred.status,
+  uploadedAt: cred.uploadedAt,
+  reviewedAt: cred.reviewedAt,
+  rejectedAt: cred.rejectedAt,
+  rejectionReason: cred.rejectionReason
+});
+
+export const toAdminDashboardDto = (
+  raw: AdminDashboardRawData,
+  startDateUtc: Date
+): AdminDashboardResponseDto => {
+  const rowMap = new Map(raw.growthRows.map((row) => [row._id, row]));
+  const series: DailyUserGrowthPoint[] = [];
+
+  for (let i = 0; i < 30; i += 1) {
+    const day = new Date(startDateUtc);
+    day.setUTCDate(startDateUtc.getUTCDate() + i);
+    const key = day.toISOString().slice(0, 10);
+    const found = rowMap.get(key);
+    series.push({
+      date: key,
+      registrations: found?.registrations ?? 0,
+      verifiedMentors: found?.verifiedMentors ?? 0
+    });
+  }
+
+  const totalLast30Days = series.reduce((sum, p) => sum + p.registrations, 0);
+  const baseline = raw.totalUsers - totalLast30Days;
+  const growthPercent =
+    baseline > 0
+      ? Number(((totalLast30Days / baseline) * 100).toFixed(1))
+      : totalLast30Days > 0
+        ? 100
+        : 0;
+  const avgPerDay = Number((totalLast30Days / 30).toFixed(1));
+  const peakCount = Math.max(0, ...series.map((p) => p.registrations));
+
+  const pendingVerifications: PendingVerificationDto[] = raw.pendingVerificationUsers.map(
+    (user) => {
+      const pendingDocs = (user.credentials ?? []).filter(
+        (cred) => cred.status === CredentialStatus.PENDING
+      );
+      const latestUpload = pendingDocs.reduce<Date>(
+        (latest, doc) => (doc.uploadedAt > latest ? doc.uploadedAt : latest),
+        user.createdAt
+      );
+      return {
+        userId: user._id.toString(),
+        fullName: user.fullName,
+        email: user.email,
+        avatarUrl: user.avatarUrl ?? "",
+        joinedAt: user.createdAt,
+        submittedAt: latestUpload,
+        highlightedSkills: user.highlightedSkils ?? [],
+        documents: pendingDocs.map(mapCredential)
+      };
+    }
+  );
+
+  return {
+    metrics: {
+      totalUsers: raw.totalUsers,
+      newUsersThisWeek: raw.newUsersThisWeek,
+      verifiedMentorsCount: raw.verifiedMentorsCount,
+      suspendedUsersCount: raw.suspendedUsersCount,
+      bannedUsersCount: raw.bannedUsersCount,
+      pendingVerificationsCount: raw.pendingVerificationsCount,
+      platformRevenue: 0,
+      activeLiveSessions: 0,
+      actionRequiredCount: raw.pendingVerificationsCount
+    },
+    userGrowth: {
+      totalLast30Days,
+      growthPercent,
+      avgPerDay,
+      peakCount,
+      series
+    },
+    pendingVerifications
+  };
+};

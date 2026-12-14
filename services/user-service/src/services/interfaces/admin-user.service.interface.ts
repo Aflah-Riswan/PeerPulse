@@ -1,4 +1,5 @@
 import {
+  AdminDashboardResponseDto,
   AdminUserDetailsResponseDto,
   PaginatedAdminUsersResponseDto
 } from "../../dtos/admin-user.dtos.js";
@@ -17,5 +18,6 @@ export interface IAdminService {
     data: ApplyModerationActionInput,
     currentAdminId?: string
   ): Promise<AdminUserDetailsResponseDto>;
+  getDashboard(): Promise<AdminDashboardResponseDto>;
   deleteUser(userId: string, currentAdminId?: string): Promise<void>;
 }

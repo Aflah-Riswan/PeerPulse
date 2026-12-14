@@ -55,3 +55,23 @@ export interface ModerationUserUpdate {
   suspendCreatedAt?: Date | null;
   incrementStrikes?: boolean;
 }
+
+export interface DailyUserGrowthPoint {
+  date : string
+  registrations : number
+  verifiedMentors : number
+}
+export interface AdminDashboardRawData {
+ totalUsers : number
+ newUsersThisWeek : number
+ verifiedMentorsCount : number
+ suspendedUsersCount: number;
+  bannedUsersCount: number;
+  pendingVerificationsCount: number;
+  pendingVerificationUsers: IUserDocument[];
+  growthRows: Array<{
+    _id: string;
+    registrations: number;
+    verifiedMentors: number;
+  }>;
+}
