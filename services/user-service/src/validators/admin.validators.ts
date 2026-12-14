@@ -1,5 +1,6 @@
 import z from "zod";
-import { UserModerationStatus, UserRole } from "../types/user.types.js";
+import { ModerationAction, UserModerationStatus } from "../types/moderation.types.js";
+import { UserRole } from "../types/user.types.js";
 
 const emptyToUndefined = (value: unknown): unknown =>
   typeof value === "string" && value.trim() === "" ? undefined : value;
@@ -56,9 +57,6 @@ export const userIdParamSchema = z.object({
 
 export const updateModerationSchema = z
   .object({
-    status: z.enum(UserModerationStatus).optional(),
-    strikesCount: z.number().int("Strikes Must be an integer").min(0).max(100).optional(),
-    suspendedUntil: z.union([z.null(), z.coerce.date()]).optional(),
     adminNote: z
       .union([z.null(), z.string().trim().max(500, "Admin note cannot exceed 500 characters")])
       .optional()
@@ -83,6 +81,36 @@ export const updateAdminUserSchema = z
   .refine((data) => Object.values(data).some((val) => val !== undefined), {
     message: "At least one field must be provided to update"
   });
+
+  export const applyModerationSchema = z
+  .object({
+    action: z.enum(ModerationAction),
+    reason: z
+      .string()
+      .trim()
+      .min(3, "Reason must be at least 3 characters")
+      .max(500, "Reason cannot exceed 500 characters"),
+    suspendedUntil: z.coerce.date().optional()
+  })
+  .superRefine((data, ctx) => {
+    if (data.action === ModerationAction.SUSPENDED) {
+      if (!data.suspendedUntil) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["suspendedUntil"],
+          message: "Suspension end date is required when suspending a user"
+        });
+      } else if (data.suspendedUntil <= new Date()) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["suspendedUntil"],
+          message: "Suspension end date must be in the future"
+        });
+      }
+    }
+  });
+
+export type ApplyModerationDto = z.infer<typeof applyModerationSchema>;
 
 export type UpdateAdminUserDto = z.infer<typeof updateAdminUserSchema>;
 export type UserIdParamDto = z.infer<typeof userIdParamSchema>;

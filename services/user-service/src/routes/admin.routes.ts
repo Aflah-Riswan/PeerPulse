@@ -30,6 +30,12 @@ router.patch(
   authorize(USER_ROLES.ADMIN),
   adminUserController.updateUser
 );
+router.post(
+  "/users/:id/moderation",
+  authenticate,
+  authorize(USER_ROLES.ADMIN),
+  adminUserController.applyModerationAction
+);
 router.delete(
   "/users/:id",
   authenticate,

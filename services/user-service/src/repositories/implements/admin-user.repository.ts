@@ -1,11 +1,17 @@
 import { IUserSearchClient } from "../../infrastructure/elasticsearch/interface/user-search.client.js";
+import {
+  ModerationHistoryDocument,
+  ModerationHistoryModel
+} from "../../models/moderationHistory.models.js";
 import { IUserDocument, UserModel } from "../../models/user.models.js";
 import {
   AdminUpdateUserInput,
   AdminUserQueryParams,
+  ModerationUserUpdate,
   PaginatedAdminUsers,
   PaginationMeta
 } from "../../types/admin.user.types.js";
+import { ModerationAction } from "../../types/moderation.types.js";
 import { IAdminRepository } from "../interface/admin.repository.interface.js";
 import { QueryFilter } from "mongoose";
 export class AdminRepository implements IAdminRepository {
@@ -84,6 +90,9 @@ export class AdminRepository implements IAdminRepository {
   async getUserById(userId: string): Promise<IUserDocument | null> {
     return await UserModel.findById(userId);
   }
+  async getModerationHistoryByUserId(userId: string): Promise<ModerationHistoryDocument[]> {
+    return await ModerationHistoryModel.find({ userId }).sort({ createdAt: -1 });
+  }
   async updateUser(userId: string, data: AdminUpdateUserInput): Promise<IUserDocument | null> {
     const updateFields: Record<string, unknown> = {};
     if (data.fullName !== undefined) {
@@ -99,15 +108,6 @@ export class AdminRepository implements IAdminRepository {
       updateFields.isVerifiedMentor = data.isVerifiedMentor;
     }
     if (data.moderation) {
-      if (data.moderation.status !== undefined) {
-        updateFields["moderation.status"] = data.moderation.status;
-      }
-      if (data.moderation.strikesCount !== undefined) {
-        updateFields["moderation.strikesCount"] = data.moderation.strikesCount;
-      }
-      if (data.moderation.suspendedUntil !== undefined) {
-        updateFields["moderation.suspendedUntil"] = data.moderation.suspendedUntil;
-      }
       if (data.moderation.adminNote !== undefined) {
         updateFields["moderation.adminNote"] = data.moderation.adminNote;
       }
@@ -125,9 +125,56 @@ export class AdminRepository implements IAdminRepository {
     });
     return updatedUser;
   }
+  async applyModerationAction(
+    userId: string,
+    moderationUpdate: ModerationUserUpdate,
+    historyEntry: { action: ModerationAction; reason: string }
+  ): Promise<IUserDocument | null> {
+    const setFields: Record<string, unknown> = {};
+    if (moderationUpdate.status !== undefined) {
+      setFields["moderation.status"] = moderationUpdate.status;
+    }
+    if (moderationUpdate.suspendedUntil !== undefined) {
+      setFields["moderation.suspendedUntil"] = moderationUpdate.suspendedUntil;
+    }
+    if (moderationUpdate.suspendCreatedAt !== undefined) {
+      setFields["moderation.suspendCreatedAt"] = moderationUpdate.suspendCreatedAt;
+    }
+    const updateQuery: {
+      $set?: Record<string, unknown>;
+      $inc?: Record<string, unknown>;
+    } = {};
+    if (Object.keys(setFields).length > 0) {
+      updateQuery.$set = setFields;
+    }
+    if (moderationUpdate.incrementStrikes) {
+      updateQuery.$inc = { "moderation.strikesCount": 1 };
+    }
+
+    const updatedUser = await UserModel.findByIdAndUpdate(userId, updateQuery, {
+      new: true,
+      runValidators: true
+    });
+    if (!updatedUser) {
+      return null;
+    }
+
+    await ModerationHistoryModel.create({
+      userId: updatedUser._id,
+      action: historyEntry.action,
+      reason: historyEntry.reason
+    });
+
+    await this.userSearchClient.indexUser(updatedUser).catch((err) => {
+      console.error("Failed to sync updated user to Elasticsearch:", err);
+    });
+
+    return updatedUser;
+  }
   async deleteUser(userId: string): Promise<IUserDocument | null> {
     const deletedUser = await UserModel.findByIdAndDelete(userId);
     if (!deletedUser) return null;
+    await ModerationHistoryModel.deleteMany({ userId: deletedUser._id });
     await this.userSearchClient.deleteUser(userId).catch((err) => {
       console.error("Failed to remove deleted user from Elasticsearch:", err);
     });

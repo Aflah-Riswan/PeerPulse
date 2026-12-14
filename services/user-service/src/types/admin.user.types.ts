@@ -1,5 +1,6 @@
 import { IUserDocument } from "../models/user.models.js";
-import { UserModerationStatus, UserRole } from "./user.types.js";
+import { ModerationAction, UserModerationStatus } from "./moderation.types.js";
+import {  UserRole } from "./user.types.js";
 
 export type AdminUserSortField =
   "createdAt" | "fullName" | "reputationScore" | "sessionsCompleted" | "averageRating";
@@ -31,15 +32,26 @@ export interface PaginatedAdminUsers {
 }
 
 export interface AdminUserModerationUpdateInput {
-  status?: UserModerationStatus;
-  strikesCount?: number;
-  suspendedUntil?: Date | null;
   adminNote?: string | null;
 }
+
 export interface AdminUpdateUserInput {
   fullName?: string;
   roles?: UserRole;
   isVerifiedMentor?: boolean;
   isProUnlocked?: boolean;
   moderation?: AdminUserModerationUpdateInput;
+}
+
+export interface ApplyModerationActionInput {
+  action: ModerationAction;
+  reason: string;
+  suspendedUntil?: Date;
+}
+
+export interface ModerationUserUpdate {
+  status?: UserModerationStatus;
+  suspendedUntil?: Date | null;
+  suspendCreatedAt?: Date | null;
+  incrementStrikes?: boolean;
 }

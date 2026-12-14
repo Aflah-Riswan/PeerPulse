@@ -1,15 +1,15 @@
-import mongoose, { Document, Schema } from "mongoose";
 import {
   AuthProvider,
   CredentialStatus,
   IUser,
   IUserCredential,
-  IUserModeration,
   IUserPreferences,
   ThemePreferences,
-  UserModerationStatus,
   UserRole
 } from "../types/user.types.js";
+import { IUserModeration, UserModerationStatus } from "../types/moderation.types.js";
+import mongoose, { Document, Schema } from "mongoose";
+
 
 export interface IUserDocument extends IUser, Document {}
 
@@ -43,6 +43,7 @@ const moderationSchema = new Schema<IUserModeration>(
     },
     strikesCount: { type: Number, default: 0 },
     suspendedUntil: { type: Date, default: null },
+    suspendCreatedAt: { type: Date, default: null },
     adminNote: { type: String, default: null, trim: true }
   },
   { _id: false }

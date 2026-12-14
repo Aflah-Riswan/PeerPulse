@@ -2,7 +2,7 @@ import {
   AdminUserDetailsResponseDto,
   PaginatedAdminUsersResponseDto
 } from "../../dtos/admin-user.dtos.js";
-import { AdminUpdateUserInput, AdminUserQueryParams } from "../../types/admin.user.types.js";
+import { AdminUpdateUserInput, AdminUserQueryParams, ApplyModerationActionInput } from "../../types/admin.user.types.js";
 
 export interface IAdminService {
   getAllUsers(params: AdminUserQueryParams): Promise<PaginatedAdminUsersResponseDto>;
@@ -12,5 +12,10 @@ export interface IAdminService {
     data: AdminUpdateUserInput,
     currentAdminId?: string
   ): Promise<AdminUserDetailsResponseDto | null>;
+  applyModerationAction(
+    userId: string,
+    data: ApplyModerationActionInput,
+    currentAdminId?: string
+  ): Promise<AdminUserDetailsResponseDto>;
   deleteUser(userId: string, currentAdminId?: string): Promise<void>;
 }

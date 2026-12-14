@@ -1,7 +1,7 @@
 import { Client } from "@elastic/elasticsearch";
 import { env } from "../../config/env.js";
 import { UserModel } from "../../models/user.models.js";
-import { UserModerationStatus } from "../../types/user.types.js";
+import { UserModerationStatus } from "../../types/moderation.types.js";
 
 export const USER_INDEX = "users";
 

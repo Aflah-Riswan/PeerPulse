@@ -1,3 +1,5 @@
+import { IUserModeration } from "./moderation.types.js"
+
 export enum UserRole {
   USER = "user",
   ADMIN = "admin"
@@ -27,11 +29,7 @@ export interface IUserCredential {
   rejectedAt: Date | null;
   rejectionReason: string | null;
 }
-export interface IUserModeration {
-  strikesCount: number;
-  suspendedUntil?: Date | null;
-  adminNote?: string | null;
-}
+
 export interface IUserPreferences {
   theme: ThemePreferences;
 }
@@ -77,15 +75,4 @@ export interface CreateUserInput {
   emailVerified: boolean;
 }
 
-export enum UserModerationStatus {
-  ACTIVE = "active",
-  SUSPENDED = "suspended",
-  BANNED = "banned"
-}
 
-export interface IUserModeration {
-  status: UserModerationStatus;
-  strikesCount: number;
-  suspendedUntil?: Date | null;
-  adminNote?: string | null;
-}

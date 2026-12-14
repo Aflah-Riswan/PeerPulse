@@ -2,6 +2,7 @@ import { Request, Response, NextFunction } from "express";
 import { IAdminUserController } from "../interfaces/admin-user.controller.interface.js";
 import { IAdminService } from "../../services/interfaces/admin-user.service.interface.js";
 import {
+  applyModerationSchema,
   getAllUsersQuerySchema,
   updateAdminUserSchema,
   userIdParamSchema
@@ -50,6 +51,24 @@ export class AdminUserController implements IAdminUserController {
       next(error);
     }
   };
+  applyModerationAction = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    const { id } = userIdParamSchema.parse(req.params);
+    const body = applyModerationSchema.parse(req.body);
+    const user = await this.adminUserService.applyModerationAction(id, body, req.user?.userId);
+    res.status(200).json({
+      success: true,
+      message: "Moderation action applied successfully",
+      data: { user }
+    });
+  } catch (error) {
+    next(error);
+  }
+};
   deleteUser = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       const { id } = userIdParamSchema.parse(req.params);
