@@ -181,7 +181,7 @@ export class AuthService implements IAuthService {
         expiresInMinutes: Math.floor(AUTH_CONSTANTS.OTP_TTL_SECONDS / 60)
       });
     } catch (error) {
-      await this.otpRepository.deleteOtp(email);
+      await this.otpRepository.deleteOtp(email, "reset");
       throw error;
     }
     await this.otpRepository.setCoolDown(email, AUTH_CONSTANTS.OTP_COOLDOWN_SECONDS, "reset");

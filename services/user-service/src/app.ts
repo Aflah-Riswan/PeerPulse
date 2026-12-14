@@ -10,7 +10,7 @@ const app = express();
 
 app.use(
   cors({
-    origin: "http://localhost:5173",
+    origin: "http://localhost:5174",
     credentials: true
   })
 );
@@ -18,7 +18,7 @@ app.use(
 app.use(express.json());
 app.use(cookieParser());
 app.use("/health", (_req: Request, res: Response) => {
-  res.json({ sucess: true, message: "Server is successfully running" });
+  res.json({ success: true, message: "Server is successfully running" });
 });
 app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1/users", userRoutes);

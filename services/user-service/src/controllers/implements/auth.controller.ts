@@ -34,7 +34,7 @@ export class AuthController implements IAuthController {
   };
   resendOtp = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      await this.authService.requestOtp(req.body);
+      await this.authService.resendOtp(req.body);
       res.status(200).json({
         success: true,
         message: "OTP sent you email "
@@ -47,7 +47,7 @@ export class AuthController implements IAuthController {
     try {
       await this.authService.verifyOtp(req.body as VerifyOtpDto);
       res.status(200).json({
-        succes: true,
+        success: true,
         message: "Email Verified Successfully"
       });
     } catch (error) {
