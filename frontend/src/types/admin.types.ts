@@ -33,6 +33,7 @@ export interface UserActiveSession {
 }
 
 export interface AdminUserCredential {
+  id: string;
   fileName: string;
   fileUrl: string;
   fileType: string;
@@ -103,4 +104,9 @@ export interface AdminUpdateUserPayload {
   moderation?: {
     adminNote?: string | null;
   };
+}
+
+export interface ReviewCredentialPayload {
+  action: "approve" | "reject";
+  rejectionReason?: string;
 }

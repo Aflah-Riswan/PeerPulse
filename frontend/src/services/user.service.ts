@@ -52,4 +52,51 @@ export const userService = {
     }
     return data.data;
   },
+   async uploadAvatar(file: File): Promise<UserProfileResponseData> {
+    const formData = new FormData();
+    formData.append("avatar", file);
+
+    const { data } = await apiClient.post<ApiResponse<UserProfileResponseData>>(
+      API_ENDPOINTS.USERS.AVATAR,
+      formData,
+    );
+    if (!data.data?.user) {
+      throw new Error(
+        data.message || "Missing updated profile in server response",
+      );
+    }
+    return data.data;
+  },
+
+  async uploadCredentials(files: File[]): Promise<UserProfileResponseData> {
+    const formData = new FormData();
+    for (const file of files) {
+      formData.append("credentials", file);
+    }
+
+    const { data } = await apiClient.post<ApiResponse<UserProfileResponseData>>(
+      API_ENDPOINTS.USERS.CREDENTIALS,
+      formData,
+    );
+    if (!data.data?.user) {
+      throw new Error(
+        data.message || "Missing updated profile in server response",
+      );
+    }
+    return data.data;
+  },
+
+  async deleteCredential(
+    credentialId: string,
+  ): Promise<UserProfileResponseData> {
+    const { data } = await apiClient.delete<
+      ApiResponse<UserProfileResponseData>
+    >(API_ENDPOINTS.USERS.CREDENTIAL_BY_ID(credentialId));
+    if (!data.data?.user) {
+      throw new Error(
+        data.message || "Missing updated profile in server response",
+      );
+    }
+    return data.data;
+  },
 };

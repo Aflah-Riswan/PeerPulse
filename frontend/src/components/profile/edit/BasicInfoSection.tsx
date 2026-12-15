@@ -1,5 +1,4 @@
-import { Monitor, Moon, Sun, Upload, UserCircle } from "lucide-react";
-import { useState } from "react";
+import { Monitor, Moon, Sun, UserCircle } from "lucide-react";
 import {
   useWatch,
   type Control,
@@ -13,9 +12,9 @@ import {
   THEME_OPTIONS,
 } from "../../../constants/profile.constants";
 import type { ThemePreferences } from "../../../types/user-profile.types";
-import { getInitials } from "../../../utils/format.utils";
 import type { UpdateProfileFormData } from "../../../validators/profile.validators";
 import { HighlightedSkillsManager } from "./HighlightedSkillsManager";
+import { AvatarUploadField } from "./AvatarUploadField";
 
 interface BasicInfoSectionProps {
   register: UseFormRegister<UpdateProfileFormData>;
@@ -24,6 +23,8 @@ interface BasicInfoSectionProps {
   setValue: UseFormSetValue<UpdateProfileFormData>;
   initialLanguage: string;
   onFieldInteract: () => void;
+  onUploadAvatar: (file: File) => Promise<void>;
+  isUploadingAvatar: boolean;
 }
 
 const renderThemeIcon = (theme: ThemePreferences) => {
@@ -44,20 +45,15 @@ export const BasicInfoSection = ({
   setValue,
   initialLanguage,
   onFieldInteract,
+  onUploadAvatar,
+  isUploadingAvatar,
 }: BasicInfoSectionProps) => {
-  const [failedPreviewUrl, setFailedPreviewUrl] = useState<string | null>(null);
-
   const fullName = useWatch({ control, name: "fullName" });
   const avatarUrl = useWatch({ control, name: "avatarUrl" });
   const tagline = useWatch({ control, name: "tagline" });
   const bio = useWatch({ control, name: "bio" });
   const skills = useWatch({ control, name: "highlightedSkills" });
   const selectedTheme = useWatch({ control, name: "preferences.theme" });
-
-  const trimmedAvatarUrl = avatarUrl.trim();
-  const canShowPreview =
-    /^https?:\/\//i.test(trimmedAvatarUrl) &&
-    failedPreviewUrl !== trimmedAvatarUrl;
 
   const hasCustomLanguage = !LANGUAGE_OPTIONS.some(
     (opt) => opt.value === initialLanguage,
@@ -72,49 +68,20 @@ export const BasicInfoSection = ({
         </h2>
       </div>
 
-      {/* Avatar Preview + URL */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-        <div className="relative h-20 w-20 shrink-0">
-          {canShowPreview ? (
-            <img
-              src={trimmedAvatarUrl}
-              alt="Avatar preview"
-              onError={() => setFailedPreviewUrl(trimmedAvatarUrl)}
-              className="h-20 w-20 rounded-full border-4 border-indigo-100 object-cover shadow-sm"
-            />
-          ) : (
-            <div className="flex h-20 w-20 items-center justify-center rounded-full border-4 border-indigo-100 bg-gradient-to-br from-indigo-500 to-purple-500 text-xl font-extrabold text-white shadow-sm">
-              {getInitials(fullName)}
-            </div>
-          )}
-        </div>
-
-        <div className="flex flex-1 flex-col gap-1.5">
-          <label
-            htmlFor="inputAvatarUrl"
-            className="text-sm font-semibold text-slate-700"
-          >
-            Avatar URL
-          </label>
-          <input
-            type="url"
-            id="inputAvatarUrl"
-            {...register("avatarUrl")}
-            onFocus={onFieldInteract}
-            placeholder="https://example.com/avatar.png (leave blank to clear)"
-            className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 outline-none placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white focus:ring-3 focus:ring-indigo-500/15"
-          />
-          <p className="inline-flex items-center gap-1.5 text-xs text-slate-500">
-            <Upload size={13} className="text-slate-400" />
-            Direct image file upload will be added once storage is configured.
-          </p>
-          {errors.avatarUrl && (
-            <p className="text-xs font-medium text-rose-600">
-              {errors.avatarUrl.message}
-            </p>
-          )}
-        </div>
-      </div>
+      {/* Avatar Upload */}
+      <AvatarUploadField
+        fullName={fullName}
+        currentAvatarUrl={avatarUrl}
+        isUploading={isUploadingAvatar}
+        onFileSelected={onUploadAvatar}
+        onRemove={() => {
+          onFieldInteract();
+          setValue("avatarUrl", "", {
+            shouldDirty: true,
+            shouldValidate: true,
+          });
+        }}
+      />
 
       {/* Text Inputs Grid */}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">

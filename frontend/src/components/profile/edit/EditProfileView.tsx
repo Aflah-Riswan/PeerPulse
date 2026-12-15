@@ -19,6 +19,9 @@ import { ChangePasswordSection } from "./ChangePasswordSection";
 interface EditProfileViewProps {
   profile: UserProfileDto;
   onSave: (payload: UpdateUserProfilePayload) => Promise<UserProfileDto>;
+  onUploadAvatar: (file: File) => Promise<UserProfileDto>;
+  onUploadCredentials: (files: File[]) => Promise<UserProfileDto>;
+  onDeleteCredential: (credentialId: string) => Promise<UserProfileDto>;
   onCancel: () => void;
 }
 
@@ -37,10 +40,15 @@ const toFormValues = (profile: UserProfileDto): UpdateProfileFormData => ({
 export const EditProfileView = ({
   profile,
   onSave,
+  onUploadAvatar,
+  onUploadCredentials,
+  onDeleteCredential,
   onCancel,
 }: EditProfileViewProps) => {
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitSuccess, setSubmitSuccess] = useState<string | null>(null);
+  const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
+  const [isUploadingCredentials, setIsUploadingCredentials] = useState(false);
 
   const {
     register,
@@ -63,6 +71,30 @@ export const EditProfileView = ({
     reset(toFormValues(profile));
     setSubmitError(null);
     setSubmitSuccess(null);
+  };
+
+  const handleUploadAvatar = async (file: File) => {
+    clearFeedback();
+    setIsUploadingAvatar(true);
+    try {
+      const updated = await onUploadAvatar(file);
+      setValue("avatarUrl", updated.avatarUrl, { shouldDirty: false });
+    } finally {
+      setIsUploadingAvatar(false);
+    }
+  };
+
+  const handleUploadCredentials = async (files: File[]) => {
+    setIsUploadingCredentials(true);
+    try {
+      await onUploadCredentials(files);
+    } finally {
+      setIsUploadingCredentials(false);
+    }
+  };
+
+  const handleDeleteCredential = async (credentialId: string) => {
+    await onDeleteCredential(credentialId);
   };
 
   const onSubmit = async (values: UpdateProfileFormData) => {
@@ -121,6 +153,8 @@ export const EditProfileView = ({
         setValue={setValue}
         initialLanguage={profile.preferredLanguage}
         onFieldInteract={clearFeedback}
+        onUploadAvatar={handleUploadAvatar}
+        isUploadingAvatar={isUploadingAvatar}
       />
 
       <ProfileSaveDock
@@ -136,6 +170,9 @@ export const EditProfileView = ({
     <SecurityVerificationSection
       credentials={profile.credentials}
       isVerifiedMentor={profile.isVerifiedMentor}
+      onUploadCredentials={handleUploadCredentials}
+      onDeleteCredential={handleDeleteCredential}
+      isUploadingCredentials={isUploadingCredentials}
     />
     </div>
   );

@@ -6,7 +6,6 @@ import {
   CheckCircle2,
   Globe,
   Mail,
-  Pencil,
   Presentation,
   Share2,
   Sparkles,
@@ -20,7 +19,6 @@ import { formatDate, getInitials } from "../../../utils/format.utils";
 
 interface ProfileHeroCardProps {
   profile: UserProfileDto;
-  onEditClick: () => void;
 }
 
 const getLanguageLabel = (code: string): string => {
@@ -28,10 +26,7 @@ const getLanguageLabel = (code: string): string => {
   return found ? found.label : code;
 };
 
-export const ProfileHeroCard = ({
-  profile,
-  onEditClick,
-}: ProfileHeroCardProps) => {
+export const ProfileHeroCard = ({ profile }: ProfileHeroCardProps) => {
   const [failedAvatarUrl, setFailedAvatarUrl] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
@@ -122,15 +117,6 @@ export const ProfileHeroCard = ({
         <div className="flex flex-wrap items-center gap-2.5">
           <button
             type="button"
-            onClick={onEditClick}
-            className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-gradient-to-br from-indigo-500 to-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-indigo-500/25 transition hover:-translate-y-0.5 hover:from-indigo-600 hover:to-indigo-700"
-          >
-            <Pencil size={15} />
-            <span>Edit Profile</span>
-          </button>
-
-          <button
-            type="button"
             onClick={() => void handleShare()}
             className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
           >
@@ -202,9 +188,9 @@ export const ProfileHeroCard = ({
 
         {skills.length > 0 ? (
           <div className="flex flex-wrap gap-2">
-            {skills.map((skill) => (
+            {skills.map((skill, index) => (
               <span
-                key={skill}
+                key={`${skill}-${index}`}
                 className="rounded-full border border-indigo-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-indigo-700 shadow-xs"
               >
                 {skill}
