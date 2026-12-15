@@ -6,6 +6,7 @@ export interface AuthUser {
   fullName: string;
   email: string;
   roles: UserRole;
+  avatarUrl?: string;
 }
 
 export interface RegisterRequest {

@@ -14,7 +14,9 @@ export const API_ENDPOINTS = {
     RESET_PASSWORD: "/auth/reset-password",
   },
   USERS: {
-    HOME: "/users/home"
+    HOME: "/users/home",
+    PROFILE : "/users/profile",
+    PASSWORD: "/users/password",
   },
   ADMIN: {
     DASHBOARD: "/admin/dashboard",

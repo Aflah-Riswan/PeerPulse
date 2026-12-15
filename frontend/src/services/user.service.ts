@@ -1,15 +1,55 @@
-import {API_ENDPOINTS } from "../constants/api.constants"
-import type { UserHomeResponseData } from "../types/user-profile.types"
-import type { ApiResponse } from "../types/user.types"
+import { API_ENDPOINTS } from "../constants/api.constants";
+import type {
+  ChangePasswordPayload,
+  UpdateUserProfilePayload,
+  UserHomeResponseData,
+  UserProfileResponseData,
+} from "../types/user-profile.types";
+import type { ApiResponse } from "../types/user.types";
+import { apiClient } from "./axios.instance";
 
-import { apiClient } from "./axios.instance"
-
-export const userService =  {
-    async getHomeData(signal?:AbortSignal) : Promise<UserHomeResponseData> {
-        const  { data } = await apiClient.get<ApiResponse<UserHomeResponseData>>(API_ENDPOINTS.USERS.HOME,{signal})
-        if(!data.data?.user){
-            throw new Error(data.message || "Missing home data in server response")
-        }
-        return data.data
+export const userService = {
+  async getHomeData(signal?: AbortSignal): Promise<UserHomeResponseData> {
+    const { data } = await apiClient.get<ApiResponse<UserHomeResponseData>>(
+      API_ENDPOINTS.USERS.HOME,
+      { signal },
+    );
+    if (!data.data?.user) {
+      throw new Error(data.message || "Missing home data in server response");
     }
-}
+    return data.data;
+  },
+
+  async getProfile(signal?: AbortSignal): Promise<UserProfileResponseData> {
+    const { data } = await apiClient.get<ApiResponse<UserProfileResponseData>>(
+      API_ENDPOINTS.USERS.PROFILE,
+      { signal },
+    );
+    if (!data.data?.user) {
+      throw new Error(data.message || "Missing profile data in server response");
+    }
+    return data.data;
+  },
+    async changePassword(payload: ChangePasswordPayload): Promise<ApiResponse> {
+    const { data } = await apiClient.patch<ApiResponse>(
+      API_ENDPOINTS.USERS.PASSWORD,
+      payload,
+    );
+    return data;
+  },
+
+  async updateProfile(
+    payload: UpdateUserProfilePayload,
+  ): Promise<UserProfileResponseData> {
+    const { data } = await apiClient.patch<ApiResponse<UserProfileResponseData>>(
+      API_ENDPOINTS.USERS.PROFILE,
+      payload,
+    );
+    if (!data.data?.user) {
+      throw new Error(
+        data.message || "Missing updated profile in server response",
+      );
+    }
+    return data.data;
+  },
+};

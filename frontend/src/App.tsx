@@ -4,6 +4,7 @@ import { ROUTES } from "./constants/routes.constants";
 import { LoginPage } from "./pages/auth/LoginPage";
 import { SignupPage } from "./pages/auth/SignupPage";
 import { HomePage } from "./pages/home/HomePage";
+import { UserProfilePage } from "./pages/profile/UserProfilePage";
 import { ProtectedRoute } from "./components/guards/ProtectedRoutes";
 import { ForgotPasswordPage } from "./pages/auth/ForgotPasswordPage";
 import { useAppDispatch } from "./store/hooks";
@@ -14,6 +15,7 @@ import { AdminDashboardPage } from "./pages/admin/AdminDashboardPage";
 import { AdminUsersPage } from "./pages/admin/AdminUsersPage";
 import { AdminProtectedRoutes } from "./components/guards/AdminProtectedRoutes";
 import { AdminUserDetailsPage } from "./pages/admin/AdminUserDetailsPage";
+import { AdminProfilePage } from "./pages/admin/AdminProfilePage";
 
 export function App() {
   const dispatch = useAppDispatch();
@@ -37,12 +39,14 @@ export function App() {
 
         <Route element={<ProtectedRoute />}>
           <Route path={ROUTES.HOME} element={<HomePage />} />
+          <Route path={ROUTES.USER_PROFILE} element={<UserProfilePage />} />
         </Route>
 
         <Route element={<AdminProtectedRoutes/>}>
           <Route path={ROUTES.ADMIN_DASHBOARD} element={<AdminDashboardPage />} />
           <Route path={ROUTES.ADMIN_USER} element={<AdminUsersPage />} />
           <Route path={ROUTES.ADMIN_USER_DETAILS} element={<AdminUserDetailsPage/>} />
+          <Route path={ROUTES.ADMIN_PROFILE} element={<AdminProfilePage />} />
         </Route>
 
         <Route path="*" element={<Navigate to={ROUTES.HOME} replace />} />
