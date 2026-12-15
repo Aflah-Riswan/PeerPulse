@@ -8,6 +8,15 @@ import {
   PaginatedAdminUsers
 } from "../../types/admin.user.types.js";
 import { ModerationAction } from "../../types/moderation.types.js";
+import { CredentialStatus } from "../../types/user.types.js";
+
+export interface ReviewCredentialUpdate {
+  status: CredentialStatus;
+  reviewedAt: Date;
+  rejectedAt: Date | null;
+  rejectionReason: string | null;
+  isVerifiedMentor: boolean;
+}
 
 export interface IAdminRepository {
   getAllUsers(params: AdminUserQueryParams): Promise<PaginatedAdminUsers>;
@@ -19,6 +28,11 @@ export interface IAdminRepository {
     userId: string,
     moderationUpdate: ModerationUserUpdate,
     historyEntry: { action: ModerationAction; reason: string }
+  ): Promise<IUserDocument | null>;
+  updateCredentialReview(
+    userId: string,
+    credentialId: string,
+    update: ReviewCredentialUpdate
   ): Promise<IUserDocument | null>;
   deleteUser(userId: string): Promise<IUserDocument | null>;
 }

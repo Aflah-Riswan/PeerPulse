@@ -1,6 +1,6 @@
 import { IUserDocument } from "../../models/user.models.js";
 import { UpdateUserProfileInput } from "../../types/user-profile.types.js";
-import { CreateUserInput } from "../../types/user.types.js";
+import { CreateUserInput, IUserCredential } from "../../types/user.types.js";
 
 export interface IUserRepository {
   findById(id: string): Promise<IUserDocument | null>;
@@ -12,4 +12,7 @@ export interface IUserRepository {
   getProfile(id: string): Promise<IUserDocument | null>;
   updatePassword(id: string, passwordHash: string): Promise<IUserDocument | null>;
   updateProfile(id: string, data: UpdateUserProfileInput): Promise<IUserDocument | null>;
+  updateAvatarUrl(id: string, avatarUrl: string): Promise<IUserDocument | null>;
+  addCredentials(id: string, credentials: IUserCredential[]): Promise<IUserDocument | null>;
+  removeCredential(id: string, credentialId: string): Promise<IUserDocument | null>;
 }

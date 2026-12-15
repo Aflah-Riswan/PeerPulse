@@ -7,6 +7,7 @@ import {
   toPaginatedAdminUserDto
 } from "../../dtos/admin-user.dtos.js";
 import { AppError } from "../../errors/app-errors.js";
+import { IStorageService } from "../../infrastructure/storage/interfaces/storage.service.interface.js";
 import { IAdminRepository } from "../../repositories/interface/admin.repository.interface.js";
 import {
   AdminUpdateUserInput,
@@ -15,11 +16,33 @@ import {
   ModerationUserUpdate
 } from "../../types/admin.user.types.js";
 import { ModerationAction, UserModerationStatus } from "../../types/moderation.types.js";
-import { UserRole } from "../../types/user.types.js";
+import { CredentialStatus, UserRole } from "../../types/user.types.js";
+import { ReviewCredentialDto } from "../../validators/admin.validators.js";
 import { IAdminService } from "../interfaces/admin-user.service.interface.js";
 
 export class AdminUserService implements IAdminService {
-  constructor(private readonly adminRepository: IAdminRepository) {}
+  constructor(
+    private readonly adminRepository: IAdminRepository,
+    private readonly storageService: IStorageService
+  ) {}
+
+  private async signCredentials<T extends { fileUrl: string }>(docs: T[]): Promise<T[]> {
+    return Promise.all(
+      docs.map(async (doc) => ({
+        ...doc,
+        fileUrl: await this.storageService.getSignedReadUrl(doc.fileUrl)
+      }))
+    );
+  }
+
+  private async toSignedDetailDto(
+    dto: AdminUserDetailsResponseDto
+  ): Promise<AdminUserDetailsResponseDto> {
+    return {
+      ...dto,
+      credentials: await this.signCredentials(dto.credentials)
+    };
+  }
 
   async getAllUsers(params: AdminUserQueryParams): Promise<PaginatedAdminUsersResponseDto> {
     const result = await this.adminRepository.getAllUsers(params);
@@ -32,7 +55,7 @@ export class AdminUserService implements IAdminService {
       throw new AppError("User is not found", 404, true);
     }
     const history = await this.adminRepository.getModerationHistoryByUserId(userId);
-    return toAdminUserDetailResponseDto(user, history);
+    return this.toSignedDetailDto(toAdminUserDetailResponseDto(user, history));
   }
 
   async updateUser(
@@ -50,7 +73,7 @@ export class AdminUserService implements IAdminService {
       throw new AppError("User is not found", 404, true);
     }
     const history = await this.adminRepository.getModerationHistoryByUserId(userId);
-    return toAdminUserDetailResponseDto(updatedUser, history);
+    return this.toSignedDetailDto(toAdminUserDetailResponseDto(updatedUser, history));
   }
 
   async applyModerationAction(
@@ -121,7 +144,7 @@ export class AdminUserService implements IAdminService {
     }
 
     const history = await this.adminRepository.getModerationHistoryByUserId(userId);
-    return toAdminUserDetailResponseDto(updatedUser, history);
+    return this.toSignedDetailDto(toAdminUserDetailResponseDto(updatedUser, history));
   }
 
   async getDashboard(): Promise<AdminDashboardResponseDto> {
@@ -131,7 +154,58 @@ export class AdminUserService implements IAdminService {
       Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - 29)
     );
     const raw = await this.adminRepository.getDashboardStats(sevenDaysAgo, thirtyDaysAgoStart);
-    return toAdminDashboardDto(raw, thirtyDaysAgoStart);
+    const dto = toAdminDashboardDto(raw, thirtyDaysAgoStart);
+    const pendingVerifications = await Promise.all(
+      dto.pendingVerifications.map(async (item) => ({
+        ...item,
+        documents: await this.signCredentials(item.documents)
+      }))
+    );
+    return {
+      ...dto,
+      pendingVerifications
+    };
+  }
+
+  async reviewCredential(
+    userId: string,
+    credentialId: string,
+    input: ReviewCredentialDto
+  ): Promise<AdminUserDetailsResponseDto> {
+    const user = await this.adminRepository.getUserById(userId);
+    if (!user) {
+      throw new AppError("User is not found", 404, true);
+    }
+
+    const target = user.credentials.find((cred) => cred._id?.toString() === credentialId);
+    if (!target) {
+      throw new AppError("Credential not found", 404, true);
+    }
+
+    const now = new Date();
+    const nextStatus =
+      input.action === "approve" ? CredentialStatus.APPROVED : CredentialStatus.REJECTED;
+
+    const hasApprovedCredential = user.credentials.some((cred) => {
+      const id = cred._id?.toString();
+      const status = id === credentialId ? nextStatus : cred.status;
+      return status === CredentialStatus.APPROVED;
+    });
+
+    const updatedUser = await this.adminRepository.updateCredentialReview(userId, credentialId, {
+      status: nextStatus,
+      reviewedAt: now,
+      rejectedAt: input.action === "reject" ? now : null,
+      rejectionReason: input.action === "reject" ? (input.rejectionReason ?? null) : null,
+      isVerifiedMentor: hasApprovedCredential
+    });
+
+    if (!updatedUser) {
+      throw new AppError("Credential not found", 404, true);
+    }
+
+    const history = await this.adminRepository.getModerationHistoryByUserId(userId);
+    return this.toSignedDetailDto(toAdminUserDetailResponseDto(updatedUser, history));
   }
 
   async deleteUser(userId: string, currentAdminId?: string): Promise<void> {

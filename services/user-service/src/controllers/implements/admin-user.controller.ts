@@ -3,7 +3,9 @@ import { IAdminUserController } from "../interfaces/admin-user.controller.interf
 import { IAdminService } from "../../services/interfaces/admin-user.service.interface.js";
 import {
   applyModerationSchema,
+  credentialIdParamSchema,
   getAllUsersQuerySchema,
+  reviewCredentialSchema,
   updateAdminUserSchema,
   userIdParamSchema
 } from "../../validators/admin.validators.js";
@@ -76,6 +78,23 @@ export class AdminUserController implements IAdminUserController {
         success: true,
         message: "Dashboard fetched successfully",
         data
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+  reviewCredential = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const { id, credentialId } = credentialIdParamSchema.parse(req.params);
+      const body = reviewCredentialSchema.parse(req.body);
+      const user = await this.adminUserService.reviewCredential(id, credentialId, body);
+      res.status(200).json({
+        success: true,
+        message:
+          body.action === "approve"
+            ? "Credential approved successfully"
+            : "Credential rejected and resubmission requested",
+        data: { user }
       });
     } catch (error) {
       next(error);

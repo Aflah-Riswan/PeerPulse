@@ -12,5 +12,10 @@ export const env = {
   JWT_REFRESH_SECRET: String(process.env.JWT_REFRESH_SECRET),
   JWT_ACCESS_EXPIRES_IN: String(process.env.JWT_ACCESS_EXPIRES_IN),
   JWT_REFRESH_EXPIRES_IN: String(process.env.JWT_REFRESH_EXPIRES_IN),
-  ELASTICSEARCH_URL: String(process.env.ELASTICSEARCH_URL)
+  ELASTICSEARCH_URL: String(process.env.ELASTICSEARCH_URL),
+  AWS_REGION: process.env.AWS_REGION ?? "",
+  AWS_ACCESS_KEY_ID: process.env.AWS_ACCESS_KEY_ID ?? "",
+  AWS_SECRET_ACCESS_KEY: process.env.AWS_SECRET_ACCESS_KEY ?? "",
+  AWS_S3_BUCKET_NAME: process.env.AWS_S3_BUCKET_NAME ?? "",
+  AWS_S3_PUBLIC_BASE_URL: process.env.AWS_S3_PUBLIC_BASE_URL ?? ""
 };

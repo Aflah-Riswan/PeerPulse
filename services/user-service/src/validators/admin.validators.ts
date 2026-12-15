@@ -112,5 +112,38 @@ export const applyModerationSchema = z
 
 export type ApplyModerationDto = z.infer<typeof applyModerationSchema>;
 
+export const credentialIdParamSchema = z.object({
+  id: z
+    .string()
+    .trim()
+    .regex(/^[0-9a-fA-F]{24}$/, "Invalid user ID format"),
+  credentialId: z
+    .string()
+    .trim()
+    .regex(/^[0-9a-fA-F]{24}$/, "Invalid credential ID format")
+});
+
+export const reviewCredentialSchema = z
+  .object({
+    action: z.enum(["approve", "reject"]),
+    rejectionReason: z
+      .string()
+      .trim()
+      .max(500, "Rejection reason cannot exceed 500 characters")
+      .optional()
+  })
+  .superRefine((data, ctx) => {
+    if (data.action === "reject") {
+      if (!data.rejectionReason || data.rejectionReason.length < 3) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["rejectionReason"],
+          message: "Please provide a rejection reason (at least 3 characters)"
+        });
+      }
+    }
+  });
+
+export type ReviewCredentialDto = z.infer<typeof reviewCredentialSchema>;
 export type UpdateAdminUserDto = z.infer<typeof updateAdminUserSchema>;
 export type UserIdParamDto = z.infer<typeof userIdParamSchema>;

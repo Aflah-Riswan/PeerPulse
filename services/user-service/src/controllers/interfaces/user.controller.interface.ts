@@ -5,4 +5,7 @@ export interface IUserController {
   changePassword(req: Request, res: Response, next: NextFunction): Promise<void>;
   getUserProfile(req: Request, res: Response, next: NextFunction): Promise<void>;
   updateUserProfile(req: Request, res: Response, next: NextFunction): Promise<void>;
+  uploadAvatar(req: Request, res: Response, next: NextFunction): Promise<void>;
+  uploadCredentials(req: Request, res: Response, next: NextFunction): Promise<void>;
+  deleteCredential(req: Request, res: Response, next: NextFunction): Promise<void>;
 }
