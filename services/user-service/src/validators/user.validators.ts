@@ -1,5 +1,6 @@
 import z from "zod";
 import { ThemePreferences } from "../types/user.types.js";
+import { passwordRules } from "./auth.validators.js";
 
 export const isValidAvatarUrl = (value: string): boolean => {
   if (value === "") return true;
@@ -44,9 +45,12 @@ export const updateProfileSchema = z
       .min(2, "Full Name must be at least 2 characters")
       .max(100, "full Name must be atmost  100 characters")
       .optional(),
-    avatarUrl: z.string().trim().max(500, "Avatar Url cannot exceed 500 charcters")
-    .refine(isValidAvatarUrl,{message : "Invalid file url "})
-    .optional(),
+    avatarUrl: z
+      .string()
+      .trim()
+      .max(500, "Avatar Url cannot exceed 500 charcters")
+      .refine(isValidAvatarUrl, { message: "Invalid file url " })
+      .optional(),
     tagline: z.string().trim().max(120, "Tagline cannot exceed 120 characters").optional(),
     bio: z.string().trim().max(1000, "Bio canot exceed 1000 characters").optional(),
     highlightedSkills: z
@@ -65,5 +69,22 @@ export const updateProfileSchema = z
   .refine((data) => Object.values(data).some((val) => val !== undefined), {
     message: "At least one field must be provided to update"
   });
+
+export const changePasswordSchema = z
+  .object({
+    currentPassword: z.string().min(1, "Current password is required"),
+    newPassword: passwordRules,
+    confirmPassword: z.string().min(1, "Please confirm your new password")
+  })
+  .refine((data) => data.newPassword === data.confirmPassword, {
+    message: "Passwords do not match",
+    path: ["confirmPassword"]
+  })
+  .refine((data) => data.newPassword !== data.currentPassword, {
+    message: "New password must be different from your current password",
+    path: ["newPassword"]
+  });
+
+export type ChangePasswordDto = z.infer<typeof changePasswordSchema>;
 
 export type UpdateProfileDto = z.infer<typeof updateProfileSchema>;

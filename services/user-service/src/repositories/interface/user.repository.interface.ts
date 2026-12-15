@@ -8,6 +8,7 @@ export interface IUserRepository {
   create(data: CreateUserInput): Promise<IUserDocument>;
   markEmailVerified(id: string): Promise<IUserDocument | null>;
   findByEmailWithPassword(email: string): Promise<IUserDocument | null>;
+  findByIdWithPassword(id: string): Promise<IUserDocument | null>;
   getProfile(id: string): Promise<IUserDocument | null>;
   updatePassword(id: string, passwordHash: string): Promise<IUserDocument | null>;
   updateProfile(id: string, data: UpdateUserProfileInput): Promise<IUserDocument | null>;

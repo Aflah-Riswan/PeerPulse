@@ -24,7 +24,9 @@ export class UserRepository implements IUserRepository {
   async findByEmailWithPassword(email: string): Promise<IUserDocument | null> {
     return UserModel.findOne({ email }).select("+passwordHashed");
   }
-
+  async findByIdWithPassword(id: string): Promise<IUserDocument | null> {
+    return UserModel.findById(id).select("+passwordHashed");
+  }
   async updatePassword(id: string, passwordHash: string): Promise<IUserDocument | null> {
     return UserModel.findByIdAndUpdate(
       id,

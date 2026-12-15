@@ -7,7 +7,7 @@ import { UserService } from "../services/implements/user.service.js";
 import { UserSearchClient } from "../infrastructure/elasticsearch/implements/user-search.client.js";
 import { esClient } from "../infrastructure/elasticsearch/elasticsearch.js";
 import { validate } from "../middlewares/validate.middleware.js";
-import { updateProfileSchema } from "../validators/user.validators.js";
+import { changePasswordSchema, updateProfileSchema } from "../validators/user.validators.js";
 
 const router = Router();
 const userRepository = new UserRepository();
@@ -24,6 +24,12 @@ router.patch(
   authenticate,
   validate(updateProfileSchema),
   userController.updateUserProfile
+);
+router.patch(
+  "/password",
+  authenticate,
+  validate(changePasswordSchema),
+  userController.changePassword
 );
 
 export default router;
