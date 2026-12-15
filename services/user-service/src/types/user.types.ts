@@ -1,4 +1,4 @@
-import { IUserModeration } from "./moderation.types.js"
+import { IUserModeration } from "./moderation.types.js";
 
 export enum UserRole {
   USER = "user",
@@ -74,5 +74,3 @@ export interface CreateUserInput {
   passwordHash: string;
   emailVerified: boolean;
 }
-
-

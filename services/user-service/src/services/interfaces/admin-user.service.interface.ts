@@ -3,7 +3,11 @@ import {
   AdminUserDetailsResponseDto,
   PaginatedAdminUsersResponseDto
 } from "../../dtos/admin-user.dtos.js";
-import { AdminUpdateUserInput, AdminUserQueryParams, ApplyModerationActionInput } from "../../types/admin.user.types.js";
+import {
+  AdminUpdateUserInput,
+  AdminUserQueryParams,
+  ApplyModerationActionInput
+} from "../../types/admin.user.types.js";
 
 export interface IAdminService {
   getAllUsers(params: AdminUserQueryParams): Promise<PaginatedAdminUsersResponseDto>;

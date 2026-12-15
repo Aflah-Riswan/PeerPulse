@@ -23,6 +23,6 @@ export enum ModerationAction {
 export interface IModerationHistory {
   userId: Types.ObjectId;
   action: ModerationAction;
-  reason : string
-  createdAt : Date
+  reason: string;
+  createdAt: Date;
 }

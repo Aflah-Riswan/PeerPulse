@@ -104,7 +104,7 @@ export class AuthService implements IAuthService {
 
   async verifyOtp(input: VerifyOtpDto): Promise<void> {
     const record = await this.otpRepository.getOtp(input.email);
-    
+
     if (!record) {
       throw new AppError("Otp is not requested or expired", 400);
     }
@@ -157,7 +157,7 @@ export class AuthService implements IAuthService {
     });
 
     return {
-      user:toUserResponseDto(user),
+      user: toUserResponseDto(user),
       accessToken: tokens.accessToken
     };
   }

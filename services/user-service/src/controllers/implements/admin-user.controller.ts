@@ -52,35 +52,35 @@ export class AdminUserController implements IAdminUserController {
     }
   };
   applyModerationAction = async (
-  req: Request,
-  res: Response,
-  next: NextFunction
-): Promise<void> => {
-  try {
-    const { id } = userIdParamSchema.parse(req.params);
-    const body = applyModerationSchema.parse(req.body);
-    const user = await this.adminUserService.applyModerationAction(id, body, req.user?.userId);
-    res.status(200).json({
-      success: true,
-      message: "Moderation action applied successfully",
-      data: { user }
-    });
-  } catch (error) {
-    next(error);
-  }
-};
-getDashboard = async(_req: Request, res: Response, next: NextFunction): Promise<void> => {
-   try {
-    const data = await this.adminUserService.getDashboard()
-     res.status(200).json({
-      success: true,
-      message: "Dashboard fetched successfully",
-      data
-    });
-   } catch (error) {
-    next(error)
-   }
-}
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> => {
+    try {
+      const { id } = userIdParamSchema.parse(req.params);
+      const body = applyModerationSchema.parse(req.body);
+      const user = await this.adminUserService.applyModerationAction(id, body, req.user?.userId);
+      res.status(200).json({
+        success: true,
+        message: "Moderation action applied successfully",
+        data: { user }
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+  getDashboard = async (_req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const data = await this.adminUserService.getDashboard();
+      res.status(200).json({
+        success: true,
+        message: "Dashboard fetched successfully",
+        data
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
   deleteUser = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       const { id } = userIdParamSchema.parse(req.params);

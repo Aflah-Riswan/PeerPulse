@@ -207,10 +207,10 @@ export class AdminRepository implements IAdminRepository {
             }
           }
         },
-        {$sort : {_id : 1} }
+        { $sort: { _id: 1 } }
       ])
     ]);
-     return {
+    return {
       totalUsers,
       newUsersThisWeek,
       verifiedMentorsCount,
