@@ -13,8 +13,12 @@ import {
   Video,
   Wallet,
 } from "lucide-react";
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import { ROUTES } from "../../constants/routes.constants";
 import { useAppDispatch, useAppSelector } from "../../store/hooks";
 import { logoutUser } from "../../store/auth.slice";
+import { getInitials } from "../../utils/format.utils";
 
 
 const MENU_ITEMS = [
@@ -32,6 +36,9 @@ const MENU_ITEMS = [
 export const Sidebar = () => {
   const user  = useAppSelector((state) => state.auth.user)
   const dispatch = useAppDispatch()
+  const [failedAvatarUrl, setFailedAvatarUrl] = useState<string | null>(null)
+  const avatarUrl = user?.avatarUrl?.trim() ?? ""
+  const showAvatar = Boolean(avatarUrl) && failedAvatarUrl !== avatarUrl
   return (
     <aside className="fixed top-0 left-0 z-50 hidden h-screen w-[275px] flex-col border-r border-slate-200 bg-white md:flex">
       {/* Brand & Logo */}
@@ -111,11 +118,18 @@ export const Sidebar = () => {
       {/* Bottom User Mini-Profile */}
       <div className="flex items-center justify-between gap-3 border-t border-slate-100 px-4.5 py-4">
         <div className="relative shrink-0">
-          <img
-            src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80"
-            alt="Aflah"
-            className="h-10 w-10 rounded-full border-2 border-indigo-200 object-cover"
-          />
+          {showAvatar ? (
+            <img
+              src={avatarUrl}
+              alt={user?.fullName ?? "User"}
+              onError={() => setFailedAvatarUrl(avatarUrl)}
+              className="h-10 w-10 rounded-full border-2 border-indigo-200 object-cover"
+            />
+          ) : (
+            <div className="flex h-10 w-10 items-center justify-center rounded-full border-2 border-indigo-200 bg-indigo-50 text-xs font-bold text-indigo-700">
+              {getInitials(user?.fullName ?? "")}
+            </div>
+          )}
           <span className="absolute right-0 bottom-0 h-2.5 w-2.5 rounded-full border-2 border-white bg-emerald-500" />
         </div>
 
@@ -123,13 +137,13 @@ export const Sidebar = () => {
           <span className="truncate text-sm font-bold text-slate-900">
             {user?.fullName}
           </span>
-          <a
-            href="/profile"
+          <Link
+            to={ROUTES.USER_PROFILE}
             className="inline-flex items-center gap-0.5 text-xs font-semibold text-indigo-600 hover:underline"
           >
             <span>View Profile</span>
             <ArrowUpRight size={13} />
-          </a>
+          </Link>
         </div>
 
         <button

@@ -49,6 +49,13 @@ export const authSlice = createSlice({
             state.user = null
             state.isAuthenticated = false
             state.isInitialized = true
+        },
+        updateAuthUser(
+            state,
+            action: PayloadAction<Partial<Pick<AuthUser, "fullName" | "avatarUrl">>>
+        ) {
+            if (!state.user) return;
+            state.user = { ...state.user, ...action.payload };
         }
     },
     extraReducers : (builder) => {
@@ -71,5 +78,5 @@ export const authSlice = createSlice({
 
 })
 
-export const  { setCredentials , clearCredentials } = authSlice.actions
+export const { setCredentials, clearCredentials, updateAuthUser } = authSlice.actions
 export default authSlice.reducer
