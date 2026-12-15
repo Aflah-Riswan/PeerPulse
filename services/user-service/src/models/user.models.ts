@@ -10,7 +10,6 @@ import {
 import { IUserModeration, UserModerationStatus } from "../types/moderation.types.js";
 import mongoose, { Document, Schema } from "mongoose";
 
-
 export interface IUserDocument extends IUser, Document {}
 
 const credentialSchema = new Schema<IUserCredential>(

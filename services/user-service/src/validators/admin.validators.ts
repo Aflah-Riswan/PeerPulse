@@ -82,7 +82,7 @@ export const updateAdminUserSchema = z
     message: "At least one field must be provided to update"
   });
 
-  export const applyModerationSchema = z
+export const applyModerationSchema = z
   .object({
     action: z.enum(ModerationAction),
     reason: z

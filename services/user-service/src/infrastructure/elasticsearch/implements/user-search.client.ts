@@ -3,7 +3,7 @@ import { IUserDocument } from "../../../models/user.models.js";
 import { AdminUserQueryParams } from "../../../types/admin.user.types.js";
 import { IUserSearchClient, UserSearchResult } from "../interface/user-search.client.js";
 import { USER_INDEX } from "../elasticsearch.js";
-import { UserModerationStatus } from "../../../types/moderation.types.js"; 
+import { UserModerationStatus } from "../../../types/moderation.types.js";
 
 export class UserSearchClient implements IUserSearchClient {
   constructor(private readonly es: Client) {}

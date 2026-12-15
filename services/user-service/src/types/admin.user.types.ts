@@ -1,6 +1,6 @@
 import { IUserDocument } from "../models/user.models.js";
 import { ModerationAction, UserModerationStatus } from "./moderation.types.js";
-import {  UserRole } from "./user.types.js";
+import { UserRole } from "./user.types.js";
 
 export type AdminUserSortField =
   "createdAt" | "fullName" | "reputationScore" | "sessionsCompleted" | "averageRating";
@@ -57,15 +57,15 @@ export interface ModerationUserUpdate {
 }
 
 export interface DailyUserGrowthPoint {
-  date : string
-  registrations : number
-  verifiedMentors : number
+  date: string;
+  registrations: number;
+  verifiedMentors: number;
 }
 export interface AdminDashboardRawData {
- totalUsers : number
- newUsersThisWeek : number
- verifiedMentorsCount : number
- suspendedUsersCount: number;
+  totalUsers: number;
+  newUsersThisWeek: number;
+  verifiedMentorsCount: number;
+  suspendedUsersCount: number;
   bannedUsersCount: number;
   pendingVerificationsCount: number;
   pendingVerificationUsers: IUserDocument[];
