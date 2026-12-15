@@ -7,4 +7,7 @@ export interface IUserService {
   changePassword(userId: string, input: ChangePasswordDto): Promise<void>;
   getUserProfile(userId: string): Promise<UserProfileDto>;
   updateUserProfile(userId: string, input: UpdateUserProfileInput): Promise<UserProfileDto>;
+  uploadAvatar(userId: string, file: Express.Multer.File): Promise<UserProfileDto>;
+  uploadCredentials(userId: string, files: Express.Multer.File[]): Promise<UserProfileDto>;
+  deleteCredential(userId: string, credentialId: string): Promise<UserProfileDto>;
 }

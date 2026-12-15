@@ -57,6 +57,7 @@ export interface PaginatedAdminUsersResponseDto {
 }
 
 export interface AdminUserCredentialDto {
+  id: string;
   fileName: string;
   fileUrl: string;
   fileType: string;
@@ -142,6 +143,7 @@ export const toAdminUserDetailResponseDto = (
   freeSessionCount: user.freeSessionCount,
   freeSessionTarget: user.freeSessionTarget,
   credentials: (user.credentials ?? []).map((cred) => ({
+    id: cred._id ? cred._id.toString() : "",
     fileName: cred.fileName,
     fileUrl: cred.fileurl,
     fileType: cred.fileType,
@@ -196,6 +198,7 @@ export interface AdminDashboardResponseDto {
 }
 
 const mapCredential = (cred: IUserDocument["credentials"][number]): AdminUserCredentialDto => ({
+  id: cred._id ? cred._id.toString() : "",
   fileName: cred.fileName,
   fileUrl: cred.fileurl,
   fileType: cred.fileType,

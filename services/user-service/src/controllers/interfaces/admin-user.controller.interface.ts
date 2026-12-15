@@ -6,5 +6,6 @@ export interface IAdminUserController {
   updateUser(req: Request, res: Response, next: NextFunction): Promise<void>;
   applyModerationAction(req: Request, res: Response, next: NextFunction): Promise<void>;
   getDashboard(req: Request, res: Response, next: NextFunction): Promise<void>;
+  reviewCredential(req: Request, res: Response, next: NextFunction): Promise<void>;
   deleteUser(req: Request, res: Response, next: NextFunction): Promise<void>;
 }

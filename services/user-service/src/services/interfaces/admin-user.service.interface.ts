@@ -8,6 +8,7 @@ import {
   AdminUserQueryParams,
   ApplyModerationActionInput
 } from "../../types/admin.user.types.js";
+import { ReviewCredentialDto } from "../../validators/admin.validators.js";
 
 export interface IAdminService {
   getAllUsers(params: AdminUserQueryParams): Promise<PaginatedAdminUsersResponseDto>;
@@ -23,5 +24,10 @@ export interface IAdminService {
     currentAdminId?: string
   ): Promise<AdminUserDetailsResponseDto>;
   getDashboard(): Promise<AdminDashboardResponseDto>;
+  reviewCredential(
+    userId: string,
+    credentialId: string,
+    input: ReviewCredentialDto
+  ): Promise<AdminUserDetailsResponseDto>;
   deleteUser(userId: string, currentAdminId?: string): Promise<void>;
 }

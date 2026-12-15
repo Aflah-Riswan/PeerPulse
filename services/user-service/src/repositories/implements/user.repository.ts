@@ -1,6 +1,6 @@
 import { IUserDocument, UserModel } from "../../models/user.models.js";
 import { UpdateUserProfileInput } from "../../types/user-profile.types.js";
-import { CreateUserInput } from "../../types/user.types.js";
+import { CreateUserInput, IUserCredential } from "../../types/user.types.js";
 import { IUserRepository } from "../interface/user.repository.interface.js";
 
 export class UserRepository implements IUserRepository {
@@ -69,6 +69,29 @@ export class UserRepository implements IUserRepository {
       id,
       { $set: updateFields },
       { new: true, runValidators: true }
+    );
+  }
+  async updateAvatarUrl(id: string, avatarUrl: string): Promise<IUserDocument | null> {
+    return UserModel.findByIdAndUpdate(
+      id,
+      { $set: { avatarUrl } },
+      { new: true, runValidators: true }
+    );
+  }
+
+  async addCredentials(id: string, credentials: IUserCredential[]): Promise<IUserDocument | null> {
+    return UserModel.findByIdAndUpdate(
+      id,
+      { $push: { credentials: { $each: credentials } } },
+      { new: true, runValidators: true }
+    );
+  }
+
+  async removeCredential(id: string, credentialId: string): Promise<IUserDocument | null> {
+    return UserModel.findByIdAndUpdate(
+      id,
+      { $pull: { credentials: { _id: credentialId } } },
+      { new: true }
     );
   }
 }

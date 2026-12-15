@@ -14,7 +14,10 @@ import {
 } from "../../types/admin.user.types.js";
 import { ModerationAction, UserModerationStatus } from "../../types/moderation.types.js";
 import { CredentialStatus } from "../../types/user.types.js";
-import { IAdminRepository } from "../interface/admin.repository.interface.js";
+import {
+  IAdminRepository,
+  ReviewCredentialUpdate
+} from "../interface/admin.repository.interface.js";
 import { QueryFilter } from "mongoose";
 export class AdminRepository implements IAdminRepository {
   constructor(private readonly userSearchClient: IUserSearchClient) {}
@@ -220,6 +223,34 @@ export class AdminRepository implements IAdminRepository {
       pendingVerificationUsers,
       growthRows
     };
+  }
+  async updateCredentialReview(
+    userId: string,
+    credentialId: string,
+    update: ReviewCredentialUpdate
+  ): Promise<IUserDocument | null> {
+    const updatedUser = await UserModel.findOneAndUpdate(
+      { _id: userId, "credentials._id": credentialId },
+      {
+        $set: {
+          "credentials.$.status": update.status,
+          "credentials.$.reviewedAt": update.reviewedAt,
+          "credentials.$.rejectedAt": update.rejectedAt,
+          "credentials.$.rejectionReason": update.rejectionReason,
+          isVerifiedMentor: update.isVerifiedMentor
+        }
+      },
+      { new: true, runValidators: true }
+    );
+    if (!updatedUser) {
+      return null;
+    }
+
+    await this.userSearchClient.indexUser(updatedUser).catch((err) => {
+      console.error("Failed to sync credential review update to Elasticsearch:", err);
+    });
+
+    return updatedUser;
   }
   async deleteUser(userId: string): Promise<IUserDocument | null> {
     const deletedUser = await UserModel.findByIdAndDelete(userId);

@@ -17,6 +17,7 @@ export interface UserHomeDto {
 }
 
 export interface UserCredentialDto {
+  id: string;
   fileName: string;
   fileUrl: string;
   fileType: string;
@@ -104,6 +105,7 @@ export const toUserProfileDto = (user: IUserDocument): UserProfileDto => ({
   attendanceRate: user.attendanceRate,
 
   credentials: (user.credentials ?? []).map((cred) => ({
+    id: cred._id ? cred._id.toString() : "",
     fileName: cred.fileName,
     fileSize: cred.fileSize,
     fileType: cred.fileType,

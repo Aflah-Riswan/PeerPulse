@@ -20,10 +20,11 @@ const skillSchema = z
 const normalizeSkill = (skills: string[]): string[] => {
   const seen = new Set<string>();
   const result: string[] = [];
-  for (const key of skills) {
-    if (!seen.has(key.toLowerCase())) {
-      seen.add(key);
-      result.push(key);
+  for (const skill of skills) {
+    const normalized = skill.toLowerCase();
+    if (!seen.has(normalized)) {
+      seen.add(normalized);
+      result.push(skill);
     }
   }
   return result;

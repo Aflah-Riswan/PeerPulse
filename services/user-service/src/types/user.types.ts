@@ -1,4 +1,5 @@
 import { IUserModeration } from "./moderation.types.js";
+import { Types } from "mongoose";
 
 export enum UserRole {
   USER = "user",
@@ -19,6 +20,7 @@ export enum CredentialStatus {
   REJECTED = "rejected"
 }
 export interface IUserCredential {
+  _id?: Types.ObjectId;
   fileName: string;
   fileurl: string;
   fileType: string;

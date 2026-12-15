@@ -76,4 +76,69 @@ export class UserController implements IUserController {
       next(error);
     }
   };
+  uploadAvatar = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      if (!req.user) {
+        throw new AppError("Authentication required. Please log in", 401);
+      }
+      if (!req.file) {
+        throw new AppError("Please select an image file to upload", 400);
+      }
+      const user = await this.userService.uploadAvatar(req.user.userId, req.file);
+      res.status(200).json({
+        success: true,
+        message: "Avatar uploaded successfully",
+        data: {
+          user
+        }
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  uploadCredentials = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      if (!req.user) {
+        throw new AppError("Authentication required. Please log in", 401);
+      }
+      const files = Array.isArray(req.files) ? req.files : [];
+      if (files.length === 0) {
+        throw new AppError("Please select at least one credential file to upload", 400);
+      }
+      const user = await this.userService.uploadCredentials(req.user.userId, files);
+      res.status(200).json({
+        success: true,
+        message: "Credentials uploaded successfully",
+        data: {
+          user
+        }
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  deleteCredential = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      if (!req.user) {
+        throw new AppError("Authentication required. Please log in", 401);
+      }
+      const rawId = req.params.credentialId;
+      const credentialId = typeof rawId === "string" ? rawId.trim() : "";
+      if (!/^[0-9a-fA-F]{24}$/.test(credentialId)) {
+        throw new AppError("Invalid credential ID format", 400);
+      }
+      const user = await this.userService.deleteCredential(req.user.userId, credentialId);
+      res.status(200).json({
+        success: true,
+        message: "Credential deleted successfully",
+        data: {
+          user
+        }
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
 }
