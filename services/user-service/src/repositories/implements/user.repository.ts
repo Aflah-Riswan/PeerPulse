@@ -1,4 +1,5 @@
 import { IUserDocument, UserModel } from "../../models/user.models.js";
+import { UpdateUserProfileInput } from "../../types/user-profile.types.js";
 import { CreateUserInput } from "../../types/user.types.js";
 import { IUserRepository } from "../interface/user.repository.interface.js";
 
@@ -29,6 +30,43 @@ export class UserRepository implements IUserRepository {
       id,
       { $set: { passwordHashed: passwordHash } },
       { new: true }
+    );
+  }
+  async getProfile(id: string): Promise<IUserDocument | null> {
+    return UserModel.findById(id);
+  }
+  async updateProfile(id: string, data: UpdateUserProfileInput): Promise<IUserDocument | null> {
+    const updateFields: Record<string, unknown> = {};
+    if (data.fullName !== undefined) {
+      updateFields.fullName = data.fullName;
+    }
+    if (data.avatarUrl !== undefined) {
+      updateFields.avatarUrl = data.avatarUrl;
+    }
+    if (data.tagline !== undefined) {
+      updateFields.tagline = data.tagline;
+    }
+    if (data.bio !== undefined) {
+      updateFields.bio = data.bio;
+    }
+    if (data.highlightedSkills !== undefined) {
+      updateFields.highlightedSkils = data.highlightedSkills;
+    }
+    if (data.preferredLanguage !== undefined) {
+      updateFields.preferredLanguage = data.preferredLanguage;
+    }
+    if (data.preferences?.theme !== undefined) {
+      updateFields["preferences.theme"] = data.preferences.theme;
+    }
+
+    if (Object.keys(updateFields).length === 0) {
+      return UserModel.findById(id);
+    }
+
+    return UserModel.findByIdAndUpdate(
+      id,
+      { $set: updateFields },
+      { new: true, runValidators: true }
     );
   }
 }

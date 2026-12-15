@@ -4,14 +4,26 @@ import { createAuthenticateMiddleware } from "../middlewares/auth.middleware.js"
 import { UserRepository } from "../repositories/implements/user.repository.js";
 import { JwtTokenService } from "../services/implements/token.service.js";
 import { UserService } from "../services/implements/user.service.js";
+import { UserSearchClient } from "../infrastructure/elasticsearch/implements/user-search.client.js";
+import { esClient } from "../infrastructure/elasticsearch/elasticsearch.js";
+import { validate } from "../middlewares/validate.middleware.js";
+import { updateProfileSchema } from "../validators/user.validators.js";
 
 const router = Router();
 const userRepository = new UserRepository();
-const userService = new UserService(userRepository);
+const userSearchClient = new UserSearchClient(esClient);
+const userService = new UserService(userRepository, userSearchClient);
 const userController = new UserController(userService);
 
 const tokenService = new JwtTokenService();
 const authenticate = createAuthenticateMiddleware(tokenService);
 router.get("/home", authenticate, userController.getHome);
+router.get("/profile", authenticate, userController.getUserProfile);
+router.patch(
+  "/profile",
+  authenticate,
+  validate(updateProfileSchema),
+  userController.updateUserProfile
+);
 
 export default router;
