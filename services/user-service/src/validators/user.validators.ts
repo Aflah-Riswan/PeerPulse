@@ -5,7 +5,7 @@ export const isValidAvatarUrl = (value: string): boolean => {
   if (value === "") return true;
   try {
     const parsed = new URL(value);
-    return parsed.protocol === "http" || parsed.protocol === "https";
+    return parsed.protocol === "http:" || parsed.protocol === "https:";
   } catch (_error) {
     return false;
   }
@@ -20,7 +20,7 @@ const normalizeSkill = (skills: string[]): string[] => {
   const seen = new Set<string>();
   const result: string[] = [];
   for (const key of skills) {
-    if (!seen.has(key)) {
+    if (!seen.has(key.toLowerCase())) {
       seen.add(key);
       result.push(key);
     }
@@ -44,7 +44,9 @@ export const updateProfileSchema = z
       .min(2, "Full Name must be at least 2 characters")
       .max(100, "full Name must be atmost  100 characters")
       .optional(),
-    avatarUrl: z.string().trim().max(500, "Avatar Url cannot exceed 500 charcters").optional(),
+    avatarUrl: z.string().trim().max(500, "Avatar Url cannot exceed 500 charcters")
+    .refine(isValidAvatarUrl,{message : "Invalid file url "})
+    .optional(),
     tagline: z.string().trim().max(120, "Tagline cannot exceed 120 characters").optional(),
     bio: z.string().trim().max(1000, "Bio canot exceed 1000 characters").optional(),
     highlightedSkills: z

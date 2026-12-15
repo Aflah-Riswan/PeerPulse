@@ -39,7 +39,7 @@ export interface UserProfileDto {
   avatarUrl: string;
   tagline: string;
   bio: string;
-  highlightedSKills: string[];
+  highlightedSkills?: string[];
   preferredLanguage: string;
   preferences: {
     theme: ThemePreferences;
@@ -51,7 +51,7 @@ export interface UserProfileDto {
   averageRating: number;
   totalReviewsCount: number;
   sessionsCompleted: number;
-  attendenceRate: number;
+  attendanceRate: number;
   averageAiScore: number;
   freeSessionCount: number;
   freeSessionTarget: number;
@@ -87,7 +87,7 @@ export const toUserProfileDto = (user: IUserDocument): UserProfileDto => ({
   avatarUrl: user.avatarUrl ?? "",
   tagline: user.tagline ?? "",
   bio: user.bio ?? "",
-  highlightedSKills: user.highlightedSkils,
+  highlightedSkills: user.highlightedSkils ?? [],
   preferredLanguage: user.preferredLanguage,
   preferences: {
     theme: user.preferences.theme
@@ -101,7 +101,7 @@ export const toUserProfileDto = (user: IUserDocument): UserProfileDto => ({
   sessionsCompleted: user.sessionsCompleted,
   freeSessionCount: user.freeSessionCount,
   freeSessionTarget: user.freeSessionTarget,
-  attendenceRate: user.attendanceRate,
+  attendanceRate: user.attendanceRate,
 
   credentials: (user.credentials ?? []).map((cred) => ({
     fileName: cred.fileName,

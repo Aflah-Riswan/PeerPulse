@@ -26,7 +26,7 @@ export class UserService implements IUserService {
   async getUserProfile(userId: string): Promise<UserProfileDto> {
     const user = await this.userRepository.getProfile(userId);
     if (!user) {
-      throw new AppError("user is not found", 401);
+      throw new AppError("user is not found", 404);
     }
     return toUserProfileDto(user);
   }
