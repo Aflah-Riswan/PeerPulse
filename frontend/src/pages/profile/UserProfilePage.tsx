@@ -45,10 +45,7 @@ export const UserProfilePage = () => {
           <ProfileModeBar mode={mode} onChangeMode={setMode} />
 
           {mode === "public" ? (
-            <PublicProfileView
-              profile={profile}
-              onEditClick={() => setMode("edit")}
-            />
+            <PublicProfileView profile={profile} />
           ) : (
             <EditProfileView
               key={profile.id}

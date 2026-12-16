@@ -6,16 +6,12 @@ import { VerifiedAiScoresCard } from "./VerifiedAiScoresCard";
 
 interface PublicProfileViewProps {
   profile: UserProfileDto;
-  onEditClick: () => void;
 }
 
-export const PublicProfileView = ({
-  profile,
-  onEditClick,
-}: PublicProfileViewProps) => {
+export const PublicProfileView = ({ profile }: PublicProfileViewProps) => {
   return (
     <div className="flex flex-col gap-6">
-      <ProfileHeroCard profile={profile} onEditClick={onEditClick} />
+      <ProfileHeroCard profile={profile} />
       <ProMentorProgressCard profile={profile} />
       <AppreciationsSectionCard profile={profile} />
       <VerifiedAiScoresCard profile={profile} />
