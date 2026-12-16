@@ -188,9 +188,9 @@ export const ProfileHeroCard = ({ profile }: ProfileHeroCardProps) => {
 
         {skills.length > 0 ? (
           <div className="flex flex-wrap gap-2">
-            {skills.map((skill) => (
+            {skills.map((skill, index) => (
               <span
-                key={skill}
+                key={`${skill}-${index}`}
                 className="rounded-full border border-indigo-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-indigo-700 shadow-xs"
               >
                 {skill}

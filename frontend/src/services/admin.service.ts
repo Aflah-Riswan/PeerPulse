@@ -1,5 +1,11 @@
 import { API_ENDPOINTS } from "../constants/api.constants";
-import type { AdminUpdateUserPayload, AdminUserDetails, AdminUserQueryParams, PaginatedAdminUsersData } from "../types/admin.types";
+import type {
+  AdminUpdateUserPayload,
+  AdminUserDetails,
+  AdminUserQueryParams,
+  PaginatedAdminUsersData,
+  ReviewCredentialPayload,
+} from "../types/admin.types";
 import type { AdminDashboardData } from "../types/dashboard.types";
 import type { ApplyModerationPayload } from "../types/moderation.types";
 import type { ApiResponse } from "../types/user.types";
@@ -47,6 +53,24 @@ export const adminService = {
     }
     return data.data;
   },
+    async reviewCredential(
+      userId: string,
+      credentialId: string,
+      payload: ReviewCredentialPayload,
+    ): Promise<AdminUserDetails> {
+      const { data } = await apiClient.patch<
+        ApiResponse<{ user: AdminUserDetails }>
+      >(
+        API_ENDPOINTS.ADMIN.USER_CREDENTIAL_REVIEW(userId, credentialId),
+        payload,
+      );
+      if (!data.data?.user) {
+        throw new Error(
+          data.message || "Missing user data in server response",
+        );
+      }
+      return data.data.user;
+    },
     async deleteUser(userId: string): Promise<ApiResponse> {
     const { data } = await apiClient.delete<ApiResponse>(
       API_ENDPOINTS.ADMIN.USER_BY_ID(userId),

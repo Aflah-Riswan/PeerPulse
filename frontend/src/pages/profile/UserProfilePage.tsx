@@ -11,7 +11,16 @@ import { useProfile } from "../../hooks/useProfile";
 
 export const UserProfilePage = () => {
   const [mode, setMode] = useState<ProfileViewMode>("public");
-  const { profile, isLoading, error, refetch, updateProfile } = useProfile();
+  const {
+    profile,
+    isLoading,
+    error,
+    refetch,
+    updateProfile,
+    uploadAvatar,
+    uploadCredentials,
+    deleteCredential,
+  } = useProfile();
 
   return (
     <AppLayout>
@@ -51,6 +60,9 @@ export const UserProfilePage = () => {
               key={profile.id}
               profile={profile}
               onSave={updateProfile}
+              onUploadAvatar={uploadAvatar}
+              onUploadCredentials={uploadCredentials}
+              onDeleteCredential={deleteCredential}
               onCancel={() => setMode("public")}
             />
           )}
