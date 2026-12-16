@@ -68,6 +68,39 @@ export const useProfile = () => {
     [dispatch],
   );
 
+  const uploadAvatar = useCallback(
+    async (file: File): Promise<UserProfileDto> => {
+      const response = await userService.uploadAvatar(file);
+      setProfile(response.user);
+      dispatch(
+        updateAuthUser({
+          fullName: response.user.fullName,
+          avatarUrl: response.user.avatarUrl,
+        }),
+      );
+      return response.user;
+    },
+    [dispatch],
+  );
+
+  const uploadCredentials = useCallback(
+    async (files: File[]): Promise<UserProfileDto> => {
+      const response = await userService.uploadCredentials(files);
+      setProfile(response.user);
+      return response.user;
+    },
+    [],
+  );
+
+  const deleteCredential = useCallback(
+    async (credentialId: string): Promise<UserProfileDto> => {
+      const response = await userService.deleteCredential(credentialId);
+      setProfile(response.user);
+      return response.user;
+    },
+    [],
+  );
+
   useEffect(() => {
     const controller = new AbortController();
     abortControllerRef.current = controller;
@@ -102,5 +135,7 @@ export const useProfile = () => {
     };
   }, [dispatch]);
 
-  return { profile, isLoading, error, refetch, updateProfile };
+  return { profile, isLoading, error, refetch, updateProfile ,  uploadAvatar,
+    uploadCredentials,
+    deleteCredential,};
 };

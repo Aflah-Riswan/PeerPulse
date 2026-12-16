@@ -9,6 +9,7 @@ export const API_ENDPOINTS = {
     LOGIN: "/auth/login",
     LOGOUT: "/auth/logout",
     REFRESH: "/auth/refresh",
+    EVENTS: "/auth/events",
     FORGOT_PASSWORD: "/auth/forgot-password",
     VERIFY_RESET_OTP: "/auth/verify-reset-otp",
     RESET_PASSWORD: "/auth/reset-password",
@@ -17,11 +18,16 @@ export const API_ENDPOINTS = {
     HOME: "/users/home",
     PROFILE : "/users/profile",
     PASSWORD: "/users/password",
+    AVATAR: "/users/profile/avatar",
+    CREDENTIALS: "/users/profile/credentials",
+    CREDENTIAL_BY_ID: (id: string) => `/users/profile/credentials/${id}`,
   },
   ADMIN: {
     DASHBOARD: "/admin/dashboard",
     USERS: "/admin/users",
     USER_BY_ID: (id: string) => `/admin/users/${id}`,
     USER_MODERATION: (id: string) => `/admin/users/${id}/moderation`,
+    USER_CREDENTIAL_REVIEW: (userId: string, credentialId: string) =>
+      `/admin/users/${userId}/credentials/${credentialId}`,
   },
 }

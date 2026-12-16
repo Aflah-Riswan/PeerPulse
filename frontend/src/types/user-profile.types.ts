@@ -24,6 +24,7 @@ export interface UserHomeResponseData {
 }
 
 export interface UserCredentialDto {
+  id: string;
   fileName: string;
   fileUrl: string;
   fileType: string;

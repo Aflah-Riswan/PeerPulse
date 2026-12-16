@@ -147,9 +147,9 @@ export const HighlightedSkillsManager = ({
         </div>
         {skills.length > 0 ? (
           <div className="flex flex-wrap gap-2">
-            {skills.map((skill) => (
+            {skills.map((skill, index) => (
               <span
-                key={skill}
+                key={`${skill}-${index}`}
                 className="inline-flex items-center gap-1.5 rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700"
               >
                 <span>{skill}</span>

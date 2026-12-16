@@ -23,3 +23,11 @@ export const REFRESH_COOKIE_OPTIONS: CookieOptions = {
   sameSite: "lax",
   path: "/"
 };
+
+export const AUTH_ERROR_CODES = {
+  ACCOUNT_SUSPENDED: "ACCOUNT_SUSPENDED",
+  ACCOUNT_BANNED: "ACCOUNT_BANNED",
+  ACCOUNT_DELETED: "ACCOUNT_DELETED"
+} as const;
+
+export const FORCE_LOGOUT_CHANNEL = "auth:force-logout";

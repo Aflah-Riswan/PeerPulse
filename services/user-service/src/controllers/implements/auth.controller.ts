@@ -13,10 +13,18 @@ import { loginSchema } from "../../validators/auth.validators.js";
 
 import { AppError } from "../../errors/app-errors.js";
 import {
+  AUTH_ERROR_CODES,
   REFRESH_COOKIE_MAX_AGE_MS,
   REFRESH_COOKIE_NAME,
   REFRESH_COOKIE_OPTIONS
 } from "../../constants/auth.constants.js";
+import { sseClientRegistry } from "../../services/implements/session-revocation.service.js";
+
+const FORCE_LOGOUT_CODES = new Set<string>([
+  AUTH_ERROR_CODES.ACCOUNT_SUSPENDED,
+  AUTH_ERROR_CODES.ACCOUNT_BANNED,
+  AUTH_ERROR_CODES.ACCOUNT_DELETED
+]);
 
 export class AuthController implements IAuthController {
   constructor(private readonly authService: IAuthService) {}
@@ -147,8 +155,56 @@ export class AuthController implements IAuthController {
         data
       });
     } catch (error) {
+      if (error instanceof AppError && error.code && FORCE_LOGOUT_CODES.has(error.code)) {
+        res.clearCookie(REFRESH_COOKIE_NAME, REFRESH_COOKIE_OPTIONS);
+      }
       next(error);
     }
+  };
+  events = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    const token = req.cookies?.[REFRESH_COOKIE_NAME] as string | undefined;
+    if (!token || typeof token !== "string" || !token.trim()) {
+      next(new AppError("Authentication required", 401));
+      return;
+    }
+
+    let userId: string;
+    try {
+      userId = await this.authService.verifyEventStreamUser(token);
+    } catch (error) {
+      if (error instanceof AppError && error.code && FORCE_LOGOUT_CODES.has(error.code)) {
+        res.clearCookie(REFRESH_COOKIE_NAME, REFRESH_COOKIE_OPTIONS);
+        res.setHeader("Content-Type", "text/event-stream");
+        res.setHeader("Cache-Control", "no-cache");
+        res.setHeader("Connection", "keep-alive");
+        res.flushHeaders();
+        res.write(
+          `event: force-logout\ndata: ${JSON.stringify({ code: error.code, message: error.message })}\n\n`
+        );
+        res.end();
+        return;
+      }
+      next(error);
+      return;
+    }
+
+    res.setHeader("Content-Type", "text/event-stream");
+    res.setHeader("Cache-Control", "no-cache");
+    res.setHeader("Connection", "keep-alive");
+    res.setHeader("X-Accel-Buffering", "no");
+    res.flushHeaders();
+    res.write(": connected\n\n");
+
+    sseClientRegistry.add(userId, res);
+
+    const heartbeat = setInterval(() => {
+      res.write(": ping\n\n");
+    }, 25000);
+
+    req.on("close", () => {
+      clearInterval(heartbeat);
+      sseClientRegistry.remove(userId, res);
+    });
   };
   logout = async (_req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {

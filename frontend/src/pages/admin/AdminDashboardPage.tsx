@@ -15,7 +15,7 @@ import type {
 } from "../../types/dashboard.types";
 
 export const AdminDashboardPage = () => {
-  const { data, isLoading, error } = useAdminDashboard();
+  const { data, isLoading, error, refetch } = useAdminDashboard();
   const [selectedDispute, setSelectedDispute] =
     useState<DisputeCaseItem | null>(null);
   const [selectedVerification, setSelectedVerification] =
@@ -83,8 +83,21 @@ export const AdminDashboardPage = () => {
         onClose={() => setSelectedDispute(null)}
       />
       <VerificationDetailModal
+        key={selectedVerification?.userId ?? "none"}
         verification={selectedVerification}
         onClose={() => setSelectedVerification(null)}
+        onReviewed={(_updatedUser, reviewedCredentialId) => {
+          refetch();
+          setSelectedVerification((prev) => {
+            if (!prev) return null;
+            const remaining = prev.documents.filter(
+              (doc) => doc.id !== reviewedCredentialId,
+            );
+            return remaining.length === 0
+              ? null
+              : { ...prev, documents: remaining };
+          });
+        }}
       />
       <PayoutDetailModal
         payout={selectedPayout}

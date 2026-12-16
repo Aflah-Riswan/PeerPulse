@@ -1,21 +1,30 @@
 import {
+  AlertCircle,
   BadgeCheck,
+  CheckCircle2,
   Clock,
-  CloudUpload,
   Eye,
   FileText,
+  Loader2,
   ShieldCheck,
+  Trash2,
   XCircle,
 } from "lucide-react";
+import { useState } from "react";
 import type {
   CredentialStatus,
   UserCredentialDto,
 } from "../../../types/user-profile.types";
+import { getErrorMessage } from "../../../utils/error.utils";
 import { formatDate, formatFileSize } from "../../../utils/format.utils";
+import { CredentialDropzone } from "./CredentialDropzone";
 
 interface SecurityVerificationSectionProps {
   credentials: UserCredentialDto[];
   isVerifiedMentor: boolean;
+  onUploadCredentials: (files: File[]) => Promise<void>;
+  onDeleteCredential: (credentialId: string) => Promise<void>;
+  isUploadingCredentials: boolean;
 }
 
 const STATUS_STYLE_MAP: Record<
@@ -31,7 +40,7 @@ const STATUS_STYLE_MAP: Record<
     className: "border-emerald-200 bg-emerald-50 text-emerald-700",
   },
   rejected: {
-    label: "Rejected",
+    label: "Resubmission Requested",
     className: "border-rose-200 bg-rose-50 text-rose-700",
   },
 };
@@ -50,7 +59,40 @@ const renderStatusIcon = (status: CredentialStatus) => {
 export const SecurityVerificationSection = ({
   credentials,
   isVerifiedMentor,
+  onUploadCredentials,
+  onDeleteCredential,
+  isUploadingCredentials,
 }: SecurityVerificationSectionProps) => {
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [actionSuccess, setActionSuccess] = useState<string | null>(null);
+
+  const handleUpload = async (files: File[]) => {
+    setActionError(null);
+    setActionSuccess(null);
+    try {
+      await onUploadCredentials(files);
+      setActionSuccess("Credentials uploaded successfully.");
+    } catch (err) {
+      setActionError(getErrorMessage(err, "Failed to upload credentials"));
+      throw err;
+    }
+  };
+
+  const handleDelete = async (credentialId: string) => {
+    setActionError(null);
+    setActionSuccess(null);
+    setDeletingId(credentialId);
+    try {
+      await onDeleteCredential(credentialId);
+      setActionSuccess("Credential deleted successfully.");
+    } catch (err) {
+      setActionError(getErrorMessage(err, "Failed to delete credential"));
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
   return (
     <section className="flex flex-col gap-6 rounded-[20px] border border-slate-200 bg-white p-5 shadow-xs sm:p-7">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
@@ -81,19 +123,31 @@ export const SecurityVerificationSection = ({
           </span>
         </div>
 
-        <div className="flex flex-col items-center gap-2 rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50 px-6 py-7 text-center">
-          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-indigo-100 text-indigo-600">
-            <CloudUpload size={24} />
+        {actionError && (
+          <div
+            role="alert"
+            className="flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-medium text-rose-700"
+          >
+            <AlertCircle size={15} className="shrink-0 text-rose-600" />
+            <span>{actionError}</span>
           </div>
-          {/* <span className="text-sm font-bold text-slate-800">
-            Credential uploads coming soon
-          </span> */}
-          <p className="max-w-md text-xs text-slate-500">
-            Document upload (PDF, JPG, PNG) will be enabled once file storage is
-            configured on the backend.
-          </p>
-        </div>
+        )}
 
+        {actionSuccess && (
+          <div
+            role="status"
+            className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-medium text-emerald-700"
+          >
+            <CheckCircle2 size={15} className="shrink-0 text-emerald-600" />
+            <span>{actionSuccess}</span>
+          </div>
+        )}
+
+        <CredentialDropzone
+          existingCount={credentials.length}
+          isUploading={isUploadingCredentials}
+          onUpload={handleUpload}
+        />
         {/* Uploaded Credentials List */}
         {credentials.length > 0 ? (
           <div className="flex flex-col gap-3">
@@ -101,7 +155,7 @@ export const SecurityVerificationSection = ({
               const badge = STATUS_STYLE_MAP[cred.status];
               return (
                 <div
-                  key={`${cred.fileUrl}-${cred.fileName}`}
+                  key={cred.id || `${cred.fileUrl}-${cred.fileName}`}
                   className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-3">
@@ -136,13 +190,36 @@ export const SecurityVerificationSection = ({
                         <Eye size={13} />
                         <span>View</span>
                       </a>
+                      {cred.id && (
+                        <button
+                          type="button"
+                          disabled={deletingId === cred.id}
+                          onClick={() => void handleDelete(cred.id)}
+                          aria-label={`Delete ${cred.fileName}`}
+                          className="inline-flex cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white p-1.5 text-slate-400 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                          {deletingId === cred.id ? (
+                            <Loader2 size={13} className="animate-spin" />
+                          ) : (
+                            <Trash2 size={13} />
+                          )}
+                        </button>
+                      )}
                     </div>
                   </div>
 
-                  {cred.rejectionReason && (
-                    <p className="text-xs font-medium text-rose-600">
-                      Rejection reason: {cred.rejectionReason}
-                    </p>
+                  {cred.status === "rejected" && (
+                    <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+                      {cred.rejectionReason && (
+                        <p className="font-semibold">
+                          Admin feedback: {cred.rejectionReason}
+                        </p>
+                      )}
+                      <p className="mt-0.5">
+                        Remove this document and upload an updated file above to
+                        resubmit for verification.
+                      </p>
+                    </div>
                   )}
                 </div>
               );

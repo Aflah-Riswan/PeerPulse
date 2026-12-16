@@ -13,6 +13,8 @@ import {
   uploadAvatarMiddleware,
   uploadCredentialsMiddleware
 } from "../middlewares/upload.middleware.js";
+import { redisClient } from "../infrastructure/redis/redis.js";
+import { SessionRevocationService } from "../services/implements/session-revocation.service.js";
 
 const router = Router();
 const userRepository = new UserRepository();
@@ -20,9 +22,9 @@ const storageService = new S3StorageService();
 const userSearchClient = new UserSearchClient(esClient);
 const userService = new UserService(userRepository, userSearchClient, storageService);
 const userController = new UserController(userService);
-
 const tokenService = new JwtTokenService();
-const authenticate = createAuthenticateMiddleware(tokenService);
+const sessionRevocationService = new SessionRevocationService(redisClient);
+const authenticate = createAuthenticateMiddleware(tokenService, sessionRevocationService);
 router.get("/home", authenticate, userController.getHome);
 router.get("/profile", authenticate, userController.getUserProfile);
 router.patch(

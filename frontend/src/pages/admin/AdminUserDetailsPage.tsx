@@ -139,7 +139,11 @@ export const AdminUserDetailsPage = () => {
             <div style={{ padding: "1.25rem" }}>
               {activeTab === "stats" && <UserStatsTab details={details} />}
               {activeTab === "credentials" && (
-                <UserCredentialsTab credentials={details.credentials} />
+                <UserCredentialsTab
+                  userId={details.id}
+                  credentials={details.credentials}
+                  onReviewed={setDetails}
+                />
               )}
               {activeTab === "content" && (
                 <UserActiveContentTab items={details.activeContent} />

@@ -8,16 +8,23 @@ import { AdminUserController } from "../controllers/implements/admin-user.contro
 import { JwtTokenService } from "../services/implements/token.service.js";
 import { authorize, createAuthenticateMiddleware } from "../middlewares/auth.middleware.js";
 import { USER_ROLES } from "../constants/auth.constants.js";
+import { redisClient } from "../infrastructure/redis/redis.js";
+import { SessionRevocationService } from "../services/implements/session-revocation.service.js";
 
 const router = Router();
 const userSearchClient = new UserSearchClient(esClient);
 const adminRepository = new AdminRepository(userSearchClient);
 const storageService = new S3StorageService();
-const adminUserService = new AdminUserService(adminRepository, storageService);
+const sessionRevocationService = new SessionRevocationService(redisClient);
+const adminUserService = new AdminUserService(
+  adminRepository,
+  storageService,
+  sessionRevocationService
+);
 const adminUserController = new AdminUserController(adminUserService);
 
 const tokenService = new JwtTokenService();
-const authenticate = createAuthenticateMiddleware(tokenService);
+const authenticate = createAuthenticateMiddleware(tokenService, sessionRevocationService);
 
 router.get("/users", authenticate, authorize(USER_ROLES.ADMIN), adminUserController.getAllUsers);
 router.get(

@@ -2,9 +2,13 @@ import { NextFunction, Request, Response } from "express";
 import { ITokenService } from "../services/interfaces/token.service.interface.js";
 import { AppError } from "../errors/app-errors.js";
 import { UserRole } from "../types/user.types.js";
+import { SessionRevocationService } from "../services/implements/session-revocation.service.js";
 
-export const createAuthenticateMiddleware = (tokenService: ITokenService) => {
-  return (req: Request, _res: Response, next: NextFunction): void => {
+export const createAuthenticateMiddleware = (
+  tokenService: ITokenService,
+  sessionRevocation: SessionRevocationService
+) => {
+  return async (req: Request, _res: Response, next: NextFunction): Promise<void> => {
     try {
       const authHeader = req.headers.authorization;
       if (!authHeader || !authHeader.startsWith("Bearer ")) {
@@ -15,6 +19,12 @@ export const createAuthenticateMiddleware = (tokenService: ITokenService) => {
         throw new AppError("Authentication required. Please log in", 401);
       }
       const payload = tokenService.verifyAccessToken(token);
+
+      const revoked = await sessionRevocation.getRevocation(payload.userId);
+      if (revoked) {
+        throw new AppError(revoked.message, 401, true, revoked.code);
+      }
+
       req.user = payload;
       next();
     } catch (error) {

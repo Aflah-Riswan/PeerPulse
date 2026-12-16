@@ -1,3 +1,4 @@
+import { AUTH_ERROR_CODES } from "../../constants/auth.constants.js";
 import {
   AdminDashboardResponseDto,
   AdminUserDetailsResponseDto,
@@ -19,11 +20,13 @@ import { ModerationAction, UserModerationStatus } from "../../types/moderation.t
 import { CredentialStatus, UserRole } from "../../types/user.types.js";
 import { ReviewCredentialDto } from "../../validators/admin.validators.js";
 import { IAdminService } from "../interfaces/admin-user.service.interface.js";
+import { SessionRevocationService } from "./session-revocation.service.js";
 
 export class AdminUserService implements IAdminService {
   constructor(
     private readonly adminRepository: IAdminRepository,
-    private readonly storageService: IStorageService
+    private readonly storageService: IStorageService,
+    private readonly sessionRevocation: SessionRevocationService
   ) {}
 
   private async signCredentials<T extends { fileUrl: string }>(docs: T[]): Promise<T[]> {
@@ -143,6 +146,25 @@ export class AdminUserService implements IAdminService {
       throw new AppError("User is not found", 404, true);
     }
 
+    if (data.action === ModerationAction.SUSPENDED) {
+      await this.sessionRevocation.revokeUser({
+        userId,
+        status: UserModerationStatus.SUSPENDED,
+        code: AUTH_ERROR_CODES.ACCOUNT_SUSPENDED,
+        message: "Your account has been suspended by an admin.",
+        suspendedUntil: data.suspendedUntil
+      });
+    } else if (data.action === ModerationAction.BANNED) {
+      await this.sessionRevocation.revokeUser({
+        userId,
+        status: UserModerationStatus.BANNED,
+        code: AUTH_ERROR_CODES.ACCOUNT_BANNED,
+        message: "Your account has been banned by an admin."
+      });
+    } else if (data.action === ModerationAction.ACTIVATED) {
+      await this.sessionRevocation.clearRevocation(userId);
+    }
+
     const history = await this.adminRepository.getModerationHistoryByUserId(userId);
     return this.toSignedDetailDto(toAdminUserDetailResponseDto(updatedUser, history));
   }
@@ -216,5 +238,11 @@ export class AdminUserService implements IAdminService {
     if (!deletedUser) {
       throw new AppError("User is not found", 404, true);
     }
+    await this.sessionRevocation.revokeUser({
+      userId,
+      status: "deleted",
+      code: AUTH_ERROR_CODES.ACCOUNT_DELETED,
+      message: "Your account has been deleted by an admin."
+    });
   }
 }
