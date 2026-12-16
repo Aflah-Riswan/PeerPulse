@@ -10,8 +10,8 @@ import { authService } from "../../services/auth.service";
 import { getErrorMessage } from "../../utils/error.utils";
 import { tokenUtil } from "../../utils/token.util";
 import { loginSchema, type LoginFormData } from "../../validators/auth.validators";
-import { setCredentials } from "../../store/auth.slice";
-import { useAppDispatch } from "../../store/hooks";
+import { clearLogoutReason, setCredentials } from "../../store/auth.slice";
+import { useAppDispatch, useAppSelector } from "../../store/hooks";
 import { API_ENDPOINTS } from "../../constants/api.constants";
 
 export const LoginPage = () => {
@@ -19,6 +19,8 @@ export const LoginPage = () => {
   const location = useLocation();
   const dispatch = useAppDispatch();
   const [serverError, setServerError] = useState<string | null>(null);
+  const logoutReason = useAppSelector((state) => state.auth.logoutReason);
+  const displayedError = serverError ?? logoutReason;
   const [infoMessage, setInfoMessage] = useState<string | null>((location.state as { message?: string } | null)?.message ?? null);
   const [showPassword, setShowPassword] = useState(false);
 
@@ -38,6 +40,7 @@ export const LoginPage = () => {
   const onSubmit = async (data: LoginFormData) => {
     setServerError(null);
     setInfoMessage(null);
+    dispatch(clearLogoutReason());
 
     try {
       const response = await authService.login({
@@ -77,9 +80,9 @@ export const LoginPage = () => {
         </div>
       )}
 
-      {serverError && (
+      {displayedError && (
         <div role="alert" className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-700">
-          {serverError}
+          {displayedError}
         </div>
       )}
 

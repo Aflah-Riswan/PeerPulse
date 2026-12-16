@@ -23,7 +23,8 @@ export const errorHandler = (
   if (err instanceof AppError) {
     res.status(err.statusCode).json({
       success: false,
-      message: err.message
+      message: err.message,
+      ...(err.code ? { code: err.code } : {})
     });
     return;
   }

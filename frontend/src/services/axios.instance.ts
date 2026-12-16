@@ -20,10 +20,29 @@ const PUBLIC_AUTH_PATHS: string[] = [
   API_ENDPOINTS.AUTH.VERIFY_RESET_OTP,
   API_ENDPOINTS.AUTH.RESET_PASSWORD,
 ];
-let onUnauthorizedHandler: (() => void) | null = null;
+const FORCE_LOGOUT_CODES = new Set([
+  "ACCOUNT_SUSPENDED",
+  "ACCOUNT_BANNED",
+  "ACCOUNT_DELETED",
+]);
+
+type UnauthorizedHandler = (reason?: string) => void;
+let onUnauthorizedHandler: UnauthorizedHandler | null = null;
 let refreshPromise: Promise<RefreshResponseData> | null = null;
-export const setUnauthorizedHandler = (handler: (() => void) | null ) : void => {
+export const setUnauthorizedHandler = (handler: UnauthorizedHandler | null): void => {
   onUnauthorizedHandler = handler;
+};
+
+const forceLogout = (reason?: string): void => {
+  tokenUtil.clearAuthSession();
+  void axios
+    .post(`${API_BASE_URL}${API_ENDPOINTS.AUTH.LOGOUT}`, {}, { withCredentials: true })
+    .catch(() => {});
+  if (onUnauthorizedHandler) {
+    onUnauthorizedHandler(reason);
+  } else {
+    window.location.href = ROUTES.LOGIN;
+  }
 };
 export const apiClient = axios.create({
   baseURL: API_BASE_URL,
@@ -77,18 +96,25 @@ apiClient.interceptors.response.use(
     if (originalRequest._retry || isPublicAuthRequest) {
       return Promise.reject(error);
     }
+    const responseData = error.response?.data as { code?: string; message?: string } | undefined;
+    if (responseData?.code && FORCE_LOGOUT_CODES.has(responseData.code)) {
+      forceLogout(responseData.message);
+      return Promise.reject(error);
+    }
     originalRequest._retry = true;
     try {
       const { accessToken: newAccessToken } = await refreshSession();
       originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
       return apiClient(originalRequest);
     } catch (refreshError) {
-      tokenUtil.clearAuthSession();
-      if (onUnauthorizedHandler) {
-        onUnauthorizedHandler();
-      } else {
-        window.location.href = ROUTES.LOGIN;
-      }
+      const refreshData = axios.isAxiosError<{ code?: string; message?: string }>(refreshError)
+        ? refreshError.response?.data
+        : undefined;
+      const reason =
+        refreshData?.code && FORCE_LOGOUT_CODES.has(refreshData.code)
+          ? refreshData.message
+          : undefined;
+      forceLogout(reason);
       return Promise.reject(refreshError);
     }
   },

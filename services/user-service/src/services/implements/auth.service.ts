@@ -18,10 +18,11 @@ import { IUserRepository } from "../../repositories/interface/user.repository.in
 import { IAuthService } from "../interfaces/auth.service.interface.js";
 import { env } from "../../config/env.js";
 import { IOtpRepository } from "../../repositories/interface/otp.repository.js";
-import { AUTH_CONSTANTS } from "../../constants/auth.constants.js";
+import { AUTH_CONSTANTS, AUTH_ERROR_CODES } from "../../constants/auth.constants.js";
 import { INotificationClient } from "../../infrastructure/notifications/interface/notification.client.js";
 import { ITokenService } from "../interfaces/token.service.interface.js";
 import { IUserSearchClient } from "../../infrastructure/elasticsearch/interface/user-search.client.js";
+import { getModerationRestriction } from "./session-revocation.service.js";
 
 export class AuthService implements IAuthService {
   constructor(
@@ -133,6 +134,10 @@ export class AuthService implements IAuthService {
     if (!isPasswordValid) {
       throw new AppError("Invalid Password", 401);
     }
+    const restriction = getModerationRestriction(user.moderation);
+    if (restriction) {
+      throw new AppError(restriction.message, 403, true, restriction.code);
+    }
     const tokens = this.tokenService.generateTokens({
       userId: user._id.toString(),
       email: user.email,
@@ -148,7 +153,11 @@ export class AuthService implements IAuthService {
     const payload = this.tokenService.verifyRefreshToken(refreshToken);
     const user = await this.userRepository.findById(payload.userId);
     if (!user) {
-      throw new AppError("User not found", 404);
+      throw new AppError("Account no longer exists.", 401, true, AUTH_ERROR_CODES.ACCOUNT_DELETED);
+    }
+    const restriction = getModerationRestriction(user.moderation);
+    if (restriction) {
+      throw new AppError(restriction.message, 401, true, restriction.code);
     }
     const tokens = this.tokenService.generateTokens({
       userId: user._id.toString(),
@@ -160,6 +169,18 @@ export class AuthService implements IAuthService {
       user: toUserResponseDto(user),
       accessToken: tokens.accessToken
     };
+  }
+  async verifyEventStreamUser(refreshToken: string): Promise<string> {
+    const payload = this.tokenService.verifyRefreshToken(refreshToken);
+    const user = await this.userRepository.findById(payload.userId);
+    if (!user) {
+      throw new AppError("Account no longer exists.", 401, true, AUTH_ERROR_CODES.ACCOUNT_DELETED);
+    }
+    const restriction = getModerationRestriction(user.moderation);
+    if (restriction) {
+      throw new AppError(restriction.message, 401, true, restriction.code);
+    }
+    return user._id.toString();
   }
   async forgotPassword(dto: ForgotPasswordDTO): Promise<void> {
     const { email } = dto;

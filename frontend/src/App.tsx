@@ -7,10 +7,13 @@ import { HomePage } from "./pages/home/HomePage";
 import { UserProfilePage } from "./pages/profile/UserProfilePage";
 import { ProtectedRoute } from "./components/guards/ProtectedRoutes";
 import { ForgotPasswordPage } from "./pages/auth/ForgotPasswordPage";
-import { useAppDispatch } from "./store/hooks";
+import { useAppDispatch, useAppSelector } from "./store/hooks";
 import { useEffect } from "react";
+import { API_BASE_URL, API_ENDPOINTS } from "./constants/api.constants";
+import { authService } from "./services/auth.service";
 import { setUnauthorizedHandler } from "./services/axios.instance";
 import { clearCredentials, initializeAuth } from "./store/auth.slice";
+import { tokenUtil } from "./utils/token.util";
 import { AdminDashboardPage } from "./pages/admin/AdminDashboardPage";
 import { AdminUsersPage } from "./pages/admin/AdminUsersPage";
 import { AdminProtectedRoutes } from "./components/guards/AdminProtectedRoutes";
@@ -19,13 +22,41 @@ import { AdminProfilePage } from "./pages/admin/AdminProfilePage";
 
 export function App() {
   const dispatch = useAppDispatch();
+  const isAuthenticated = useAppSelector((state) => state.auth.isAuthenticated);
   useEffect(() => {
-    setUnauthorizedHandler(() => {
-      dispatch(clearCredentials());
+    setUnauthorizedHandler((reason) => {
+      dispatch(clearCredentials(reason));
     });
     void dispatch(initializeAuth());
     return () => setUnauthorizedHandler(null);
   }, [dispatch]);
+  useEffect(() => {
+    if (!isAuthenticated) return;
+
+    const eventSource = new EventSource(
+      `${API_BASE_URL}${API_ENDPOINTS.AUTH.EVENTS}`,
+      { withCredentials: true }
+    );
+
+    eventSource.addEventListener("force-logout", (event) => {
+      let reason = "Your account has been restricted by an admin.";
+      try {
+        const payload = JSON.parse((event as MessageEvent<string>).data) as { message?: string };
+        if (payload.message) reason = payload.message;
+      } catch {
+        // Keep fallback message
+      }
+
+      eventSource.close();
+      void authService.logout().catch(() => {});
+      tokenUtil.clearAuthSession();
+      dispatch(clearCredentials(reason));
+    });
+
+    return () => {
+      eventSource.close();
+    };
+  }, [isAuthenticated, dispatch]);
   return (
     <BrowserRouter>
       <Routes>
