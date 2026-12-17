@@ -2,11 +2,11 @@ import { NextFunction, Request, Response } from "express";
 import { ITokenService } from "../services/interfaces/token.service.interface.js";
 import { AppError } from "../errors/app-errors.js";
 import { UserRole } from "../types/user.types.js";
-import { SessionRevocationService } from "../services/implements/session-revocation.service.js";
+import { ISessionRevocationService } from "../services/interfaces/session-revocation.service.interface.js";
 
 export const createAuthenticateMiddleware = (
   tokenService: ITokenService,
-  sessionRevocation: SessionRevocationService
+  sessionRevocation: ISessionRevocationService
 ) => {
   return async (req: Request, _res: Response, next: NextFunction): Promise<void> => {
     try {

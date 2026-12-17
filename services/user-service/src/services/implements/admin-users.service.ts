@@ -20,13 +20,13 @@ import { ModerationAction, UserModerationStatus } from "../../types/moderation.t
 import { CredentialStatus, UserRole } from "../../types/user.types.js";
 import { ReviewCredentialDto } from "../../validators/admin.validators.js";
 import { IAdminService } from "../interfaces/admin-user.service.interface.js";
-import { SessionRevocationService } from "./session-revocation.service.js";
+import { ISessionRevocationService } from "../interfaces/session-revocation.service.interface.js";
 
 export class AdminUserService implements IAdminService {
   constructor(
     private readonly adminRepository: IAdminRepository,
     private readonly storageService: IStorageService,
-    private readonly sessionRevocation: SessionRevocationService
+    private readonly sessionRevocation: ISessionRevocationService
   ) {}
 
   private async signCredentials<T extends { fileUrl: string }>(docs: T[]): Promise<T[]> {
