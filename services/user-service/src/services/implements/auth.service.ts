@@ -22,7 +22,7 @@ import { AUTH_CONSTANTS, AUTH_ERROR_CODES } from "../../constants/auth.constants
 import { INotificationClient } from "../../infrastructure/notifications/interface/notification.client.js";
 import { ITokenService } from "../interfaces/token.service.interface.js";
 import { IUserSearchClient } from "../../infrastructure/elasticsearch/interface/user-search.client.js";
-import { getModerationRestriction } from "./session-revocation.service.js";
+import { getModerationRestriction } from "../../utils/moderation.utils.js";
 
 export class AuthService implements IAuthService {
   constructor(

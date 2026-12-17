@@ -18,7 +18,7 @@ import {
   REFRESH_COOKIE_NAME,
   REFRESH_COOKIE_OPTIONS
 } from "../../constants/auth.constants.js";
-import { sseClientRegistry } from "../../services/implements/session-revocation.service.js";
+import { sseClientRegistry } from "../../services/implements/sse-client-registry.service.js";
 
 const FORCE_LOGOUT_CODES = new Set<string>([
   AUTH_ERROR_CODES.ACCOUNT_SUSPENDED,
