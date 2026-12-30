@@ -1,11 +1,10 @@
 import { IUserDocument } from "../../models/user.models.js";
 import { UpdateUserProfileInput } from "../../types/user-profile.types.js";
 import { CreateUserInput, IUserCredential } from "../../types/user.types.js";
+import { IBaseRepository } from "./base.repository.interface.js";
 
-export interface IUserRepository {
-  findById(id: string): Promise<IUserDocument | null>;
+export interface IUserRepository extends IBaseRepository<IUserDocument, CreateUserInput> {
   findByEmail(email: string): Promise<IUserDocument | null>;
-  create(data: CreateUserInput): Promise<IUserDocument>;
   markEmailVerified(id: string): Promise<IUserDocument | null>;
   findByEmailWithPassword(email: string): Promise<IUserDocument | null>;
   findByIdWithPassword(id: string): Promise<IUserDocument | null>;

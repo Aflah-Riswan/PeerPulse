@@ -1,6 +1,9 @@
 import { IUserDocument } from "../models/user.models.js";
+import { PaginationMeta } from "./base.repository.types.js";
 import { ModerationAction, UserModerationStatus } from "./moderation.types.js";
 import { UserRole } from "./user.types.js";
+
+export type { PaginationMeta };
 
 export type AdminUserSortField =
   "createdAt" | "fullName" | "reputationScore" | "sessionsCompleted" | "averageRating";
@@ -16,15 +19,6 @@ export interface AdminUserQueryParams {
   isVerifiedMentor?: boolean;
   sortBy?: AdminUserSortField;
   sortOrder?: SortOrder;
-}
-
-export interface PaginationMeta {
-  total: number;
-  page: number;
-  limit: number;
-  totalPages: number;
-  hasNextPage: boolean;
-  hasPrevPage: boolean;
 }
 export interface PaginatedAdminUsers {
   users: IUserDocument[];

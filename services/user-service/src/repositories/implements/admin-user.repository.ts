@@ -1,16 +1,13 @@
+import { QueryFilter } from "mongoose";
 import { IUserSearchClient } from "../../infrastructure/elasticsearch/interface/user-search.client.js";
-import {
-  ModerationHistoryDocument,
-  ModerationHistoryModel
-} from "../../models/moderationHistory.models.js";
+import { ModerationHistoryDocument } from "../../models/moderationHistory.models.js";
 import { IUserDocument, UserModel } from "../../models/user.models.js";
 import {
   AdminDashboardRawData,
   AdminUpdateUserInput,
   AdminUserQueryParams,
   ModerationUserUpdate,
-  PaginatedAdminUsers,
-  PaginationMeta
+  PaginatedAdminUsers
 } from "../../types/admin.user.types.js";
 import { ModerationAction, UserModerationStatus } from "../../types/moderation.types.js";
 import { CredentialStatus } from "../../types/user.types.js";
@@ -18,20 +15,18 @@ import {
   IAdminRepository,
   ReviewCredentialUpdate
 } from "../interface/admin.repository.interface.js";
-import { QueryFilter } from "mongoose";
-export class AdminRepository implements IAdminRepository {
-  constructor(private readonly userSearchClient: IUserSearchClient) {}
-  private buildPaginationMeta(total: number, page: number, limit: number): PaginationMeta {
-    const totalPages = Math.max(1, Math.ceil(total / limit));
-    return {
-      total,
-      page,
-      limit,
-      totalPages,
-      hasNextPage: page < totalPages,
-      hasPrevPage: page > 1
-    };
+import { IModerationHistoryRepository } from "../interface/moderation-history.repository.interface.js";
+import { BaseRepository } from "./base.repository.js";
+import { ModerationHistoryRepository } from "./moderation-history.repository.js";
+
+export class AdminRepository extends BaseRepository<IUserDocument> implements IAdminRepository {
+  constructor(
+    private readonly userSearchClient: IUserSearchClient,
+    private readonly moderationHistoryRepository: IModerationHistoryRepository = new ModerationHistoryRepository()
+  ) {
+    super(UserModel);
   }
+
   async getAllUsers(params: AdminUserQueryParams): Promise<PaginatedAdminUsers> {
     const {
       page,
@@ -56,7 +51,7 @@ export class AdminRepository implements IAdminRepository {
           pagination: this.buildPaginationMeta(total, page, limit)
         };
       }
-      const docs = await UserModel.find({ _id: { $in: userIds } });
+      const docs = await this.findByIds(userIds);
       const docMap = new Map(docs.map((doc) => [doc._id.toString(), doc]));
       const users = userIds
         .map((id) => docMap.get(id))
@@ -78,26 +73,26 @@ export class AdminRepository implements IAdminRepository {
     if (typeof isVerifiedMentor === "boolean") {
       filter.isVerifiedMentor = isVerifiedMentor;
     }
-    const skip = (page - 1) * limit;
+
     const sortDirection = sortOrder === "asc" ? 1 : -1;
-    const [users, total] = await Promise.all([
-      UserModel.find(filter)
-        .sort({ [sortBy]: sortDirection })
-        .skip(skip)
-        .limit(limit),
-      UserModel.countDocuments(filter)
-    ]);
+    const { items, pagination } = await this.findPaginated(filter, page, limit, {
+      [sortBy]: sortDirection
+    });
+
     return {
-      users,
-      pagination: this.buildPaginationMeta(total, page, limit)
+      users: items,
+      pagination
     };
   }
+
   async getUserById(userId: string): Promise<IUserDocument | null> {
-    return await UserModel.findById(userId);
+    return this.findById(userId);
   }
+
   async getModerationHistoryByUserId(userId: string): Promise<ModerationHistoryDocument[]> {
-    return await ModerationHistoryModel.find({ userId }).sort({ createdAt: -1 });
+    return this.moderationHistoryRepository.findByUserId(userId);
   }
+
   async updateUser(userId: string, data: AdminUpdateUserInput): Promise<IUserDocument | null> {
     const updateFields: Record<string, unknown> = {};
     if (data.fullName !== undefined) {
@@ -112,24 +107,21 @@ export class AdminRepository implements IAdminRepository {
     if (data.isVerifiedMentor !== undefined) {
       updateFields.isVerifiedMentor = data.isVerifiedMentor;
     }
-    if (data.moderation) {
-      if (data.moderation.adminNote !== undefined) {
-        updateFields["moderation.adminNote"] = data.moderation.adminNote;
-      }
+    if (data.moderation?.adminNote !== undefined) {
+      updateFields["moderation.adminNote"] = data.moderation.adminNote;
     }
-    const updatedUser = await UserModel.findByIdAndUpdate(
-      userId,
-      { $set: updateFields },
-      { new: true, runValidators: true }
-    );
+
+    const updatedUser = await this.updateById(userId, { $set: updateFields });
     if (!updatedUser) {
       return null;
     }
+
     await this.userSearchClient.indexUser(updatedUser).catch((err) => {
       console.error("Failed to sync updated user to Elasticsearch:", err);
     });
     return updatedUser;
   }
+
   async applyModerationAction(
     userId: string,
     moderationUpdate: ModerationUserUpdate,
@@ -145,6 +137,7 @@ export class AdminRepository implements IAdminRepository {
     if (moderationUpdate.suspendCreatedAt !== undefined) {
       setFields["moderation.suspendCreatedAt"] = moderationUpdate.suspendCreatedAt;
     }
+
     const updateQuery: {
       $set?: Record<string, unknown>;
       $inc?: Record<string, unknown>;
@@ -156,15 +149,12 @@ export class AdminRepository implements IAdminRepository {
       updateQuery.$inc = { "moderation.strikesCount": 1 };
     }
 
-    const updatedUser = await UserModel.findByIdAndUpdate(userId, updateQuery, {
-      new: true,
-      runValidators: true
-    });
+    const updatedUser = await this.updateById(userId, updateQuery);
     if (!updatedUser) {
       return null;
     }
 
-    await ModerationHistoryModel.create({
+    await this.moderationHistoryRepository.create({
       userId: updatedUser._id,
       action: historyEntry.action,
       reason: historyEntry.reason
@@ -176,6 +166,7 @@ export class AdminRepository implements IAdminRepository {
 
     return updatedUser;
   }
+
   async getDashboardStats(
     sevenDaysAgo: Date,
     thirtyDaysAgoStart: Date
@@ -190,16 +181,17 @@ export class AdminRepository implements IAdminRepository {
       pendingVerificationUsers,
       growthRows
     ] = await Promise.all([
-      UserModel.countDocuments(),
-      UserModel.countDocuments({ createdAt: { $gte: sevenDaysAgo } }),
-      UserModel.countDocuments({ isVerifiedMentor: true }),
-      UserModel.countDocuments({ "moderation.status": UserModerationStatus.SUSPENDED }),
-      UserModel.countDocuments({ "moderation.status": UserModerationStatus.BANNED }),
-      UserModel.countDocuments({ "credentials.status": CredentialStatus.PENDING }),
-      UserModel.find({ "credentials.status": CredentialStatus.PENDING })
-        .sort({ updatedAt: -1 })
-        .limit(20),
-      UserModel.aggregate<{ _id: string; registrations: number; verifiedMentors: number }>([
+      this.countDocuments(),
+      this.countDocuments({ createdAt: { $gte: sevenDaysAgo } }),
+      this.countDocuments({ isVerifiedMentor: true }),
+      this.countDocuments({ "moderation.status": UserModerationStatus.SUSPENDED }),
+      this.countDocuments({ "moderation.status": UserModerationStatus.BANNED }),
+      this.countDocuments({ "credentials.status": CredentialStatus.PENDING }),
+      this.findMany(
+        { "credentials.status": CredentialStatus.PENDING },
+        { sort: { updatedAt: -1 }, limit: 20 }
+      ),
+      this.model.aggregate<{ _id: string; registrations: number; verifiedMentors: number }>([
         { $match: { createdAt: { $gte: thirtyDaysAgoStart } } },
         {
           $group: {
@@ -213,6 +205,7 @@ export class AdminRepository implements IAdminRepository {
         { $sort: { _id: 1 } }
       ])
     ]);
+
     return {
       totalUsers,
       newUsersThisWeek,
@@ -224,12 +217,13 @@ export class AdminRepository implements IAdminRepository {
       growthRows
     };
   }
+
   async updateCredentialReview(
     userId: string,
     credentialId: string,
     update: ReviewCredentialUpdate
   ): Promise<IUserDocument | null> {
-    const updatedUser = await UserModel.findOneAndUpdate(
+    const updatedUser = await this.updateOne(
       { _id: userId, "credentials._id": credentialId },
       {
         $set: {
@@ -239,8 +233,7 @@ export class AdminRepository implements IAdminRepository {
           "credentials.$.rejectionReason": update.rejectionReason,
           isVerifiedMentor: update.isVerifiedMentor
         }
-      },
-      { new: true, runValidators: true }
+      }
     );
     if (!updatedUser) {
       return null;
@@ -252,10 +245,12 @@ export class AdminRepository implements IAdminRepository {
 
     return updatedUser;
   }
+
   async deleteUser(userId: string): Promise<IUserDocument | null> {
-    const deletedUser = await UserModel.findByIdAndDelete(userId);
+    const deletedUser = await this.deleteById(userId);
     if (!deletedUser) return null;
-    await ModerationHistoryModel.deleteMany({ userId: deletedUser._id });
+
+    await this.moderationHistoryRepository.deleteByUserId(deletedUser._id.toString());
     await this.userSearchClient.deleteUser(userId).catch((err) => {
       console.error("Failed to remove deleted user from Elasticsearch:", err);
     });

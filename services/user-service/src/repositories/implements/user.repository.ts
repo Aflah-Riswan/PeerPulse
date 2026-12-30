@@ -2,41 +2,49 @@ import { IUserDocument, UserModel } from "../../models/user.models.js";
 import { UpdateUserProfileInput } from "../../types/user-profile.types.js";
 import { CreateUserInput, IUserCredential } from "../../types/user.types.js";
 import { IUserRepository } from "../interface/user.repository.interface.js";
+import { BaseRepository } from "./base.repository.js";
 
-export class UserRepository implements IUserRepository {
+export class UserRepository
+  extends BaseRepository<IUserDocument, CreateUserInput>
+  implements IUserRepository
+{
+  constructor() {
+    super(UserModel);
+  }
+
   async findByEmail(email: string): Promise<IUserDocument | null> {
-    return UserModel.findOne({ email });
+    return this.findOne({ email });
   }
-  async findById(id: string): Promise<IUserDocument | null> {
-    return UserModel.findById(id);
-  }
-  async create(data: CreateUserInput): Promise<IUserDocument> {
-    return UserModel.create({
+
+  override async create(data: CreateUserInput): Promise<IUserDocument> {
+    return this.model.create({
       fullName: data.fullName,
       email: data.email,
       passwordHashed: data.passwordHash,
       emailVerified: data.emailVerified ?? false
     });
   }
+
   async markEmailVerified(id: string): Promise<IUserDocument | null> {
-    return UserModel.findByIdAndUpdate(id, { $set: { emailVerified: true } }, { new: true });
+    return this.updateById(id, { $set: { emailVerified: true } });
   }
+
   async findByEmailWithPassword(email: string): Promise<IUserDocument | null> {
-    return UserModel.findOne({ email }).select("+passwordHashed");
+    return this.findOne({ email }, "+passwordHashed");
   }
+
   async findByIdWithPassword(id: string): Promise<IUserDocument | null> {
-    return UserModel.findById(id).select("+passwordHashed");
+    return this.findById(id, "+passwordHashed");
   }
+
   async updatePassword(id: string, passwordHash: string): Promise<IUserDocument | null> {
-    return UserModel.findByIdAndUpdate(
-      id,
-      { $set: { passwordHashed: passwordHash } },
-      { new: true }
-    );
+    return this.updateById(id, { $set: { passwordHashed: passwordHash } });
   }
+
   async getProfile(id: string): Promise<IUserDocument | null> {
-    return UserModel.findById(id);
+    return this.findById(id);
   }
+
   async updateProfile(id: string, data: UpdateUserProfileInput): Promise<IUserDocument | null> {
     const updateFields: Record<string, unknown> = {};
     if (data.fullName !== undefined) {
@@ -62,36 +70,21 @@ export class UserRepository implements IUserRepository {
     }
 
     if (Object.keys(updateFields).length === 0) {
-      return UserModel.findById(id);
+      return this.findById(id);
     }
 
-    return UserModel.findByIdAndUpdate(
-      id,
-      { $set: updateFields },
-      { new: true, runValidators: true }
-    );
+    return this.updateById(id, { $set: updateFields });
   }
+
   async updateAvatarUrl(id: string, avatarUrl: string): Promise<IUserDocument | null> {
-    return UserModel.findByIdAndUpdate(
-      id,
-      { $set: { avatarUrl } },
-      { new: true, runValidators: true }
-    );
+    return this.updateById(id, { $set: { avatarUrl } });
   }
 
   async addCredentials(id: string, credentials: IUserCredential[]): Promise<IUserDocument | null> {
-    return UserModel.findByIdAndUpdate(
-      id,
-      { $push: { credentials: { $each: credentials } } },
-      { new: true, runValidators: true }
-    );
+    return this.updateById(id, { $push: { credentials: { $each: credentials } } });
   }
 
   async removeCredential(id: string, credentialId: string): Promise<IUserDocument | null> {
-    return UserModel.findByIdAndUpdate(
-      id,
-      { $pull: { credentials: { _id: credentialId } } },
-      { new: true }
-    );
+    return this.updateById(id, { $pull: { credentials: { _id: credentialId } } });
   }
 }
