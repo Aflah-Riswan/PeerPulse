@@ -4,6 +4,7 @@ const BCRYPT_SALT_ROUNDS = process.env.BCRYPT_SALT_ROUNDS;
 const REDIS_URL = process.env.REDIS_URL;
 export const env = {
   PORT: Number(PORT),
+  GRPC_PORT: Number(process.env.GRPC_PORT || 50051),
   MONGO_URL,
   BCRYPT_SALT_ROUNDS: Number(BCRYPT_SALT_ROUNDS),
   REDIS_URL: String(REDIS_URL),

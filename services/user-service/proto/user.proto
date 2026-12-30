@@ -1,0 +1,67 @@
+syntax = "proto3";
+
+package user;
+
+service UserGrpcService {
+  rpc GetUserById (GetUserByIdRequest) returns (UserSummaryResponse);
+  rpc GetUsersBatch (GetUsersBatchRequest) returns (GetUsersBatchResponse);
+  rpc SearchUsers (SearchUsersRequest) returns (SearchUsersResponse);
+  rpc UpdateUserSessionStats (UpdateUserSessionStatsRequest) returns (UpdateUserSessionStatsResponse);
+}
+
+message UserSummary {
+  string id = 1;
+  string full_name = 2;
+  string email = 3;
+  string avatar_url = 4;
+  string tagline = 5;
+  repeated string highlighted_skills = 6;
+  string preferred_language = 7;
+  bool is_verified_mentor = 8;
+  double reputation_score = 9;
+  double average_rating = 10;
+  int32 total_reviews_count = 11;
+  int32 sessions_completed = 12;
+  bool is_pro_unlocked = 13;
+  string role = 14;
+  string moderation_status = 15;
+  int32 strikes_count = 16;
+}
+
+message GetUserByIdRequest {
+  string user_id = 1;
+}
+
+message UserSummaryResponse {
+  UserSummary user = 1;
+}
+
+message GetUsersBatchRequest {
+  repeated string user_ids = 1;
+}
+
+message GetUsersBatchResponse {
+  repeated UserSummary users = 1;
+}
+
+message SearchUsersRequest {
+  string query = 1;
+  string exclude_user_id = 2;
+  int32 limit = 3;
+}
+
+message SearchUsersResponse {
+  repeated UserSummary users = 1;
+}
+
+message UpdateUserSessionStatsRequest {
+  string user_id = 1;
+  bool increment_sessions_completed = 2;
+  int32 rating = 3;
+  int32 reputation_delta = 4;
+}
+
+message UpdateUserSessionStatsResponse {
+  bool success = 1;
+  UserSummary user = 2;
+}

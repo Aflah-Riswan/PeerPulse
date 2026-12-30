@@ -1,5 +1,6 @@
 import "dotenv/config";
 import app from "./app.js";
+import { userGrpcServer } from "./container/user-grpc.container.js";
 import { env } from "./config/env.js";
 import { connectDatabase } from "./infrastructure/database/mongoose.js";
 import { ensureUserSearchIndex } from "./infrastructure/elasticsearch/elasticsearch.js";
@@ -15,6 +16,7 @@ const startServer = async (): Promise<void> => {
     console.warn("Initial RabbitMQ connection failed (will retry on demand):", err);
   });
   await startForceLogoutSubscriber(redisSubscriber, sseClientRegistry);
+  await userGrpcServer.start();
 
   const server = app.listen(env.PORT, () => {
     console.log("server is running on the port  : ", env.PORT);
@@ -22,7 +24,11 @@ const startServer = async (): Promise<void> => {
 
   const shutdown = async (): Promise<void> => {
     server.close();
-    await Promise.all([closeRabbitMQ(), disconnectRedis().catch(() => {})]);
+    await Promise.all([
+      userGrpcServer.stop().catch(() => {}),
+      closeRabbitMQ(),
+      disconnectRedis().catch(() => {})
+    ]);
     process.exit(0);
   };
 
