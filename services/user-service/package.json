@@ -21,6 +21,8 @@
     "@aws-sdk/client-s3": "^3.1190.0",
     "@aws-sdk/s3-request-presigner": "^3.1190.0",
     "@elastic/elasticsearch": "^8.19.2",
+    "@grpc/grpc-js": "^1.14.7",
+    "@grpc/proto-loader": "^0.8.1",
     "amqplib": "^2.4.5",
     "bcrypt": "^6.0.0",
     "cookie-parser": "^1.4.7",

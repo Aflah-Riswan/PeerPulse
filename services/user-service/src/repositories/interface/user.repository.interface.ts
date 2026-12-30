@@ -1,4 +1,5 @@
 import { IUserDocument } from "../../models/user.models.js";
+import { UserSessionStatsDbUpdate } from "../../types/grpc-user.types.js";
 import { UpdateUserProfileInput } from "../../types/user-profile.types.js";
 import { CreateUserInput, IUserCredential } from "../../types/user.types.js";
 import { IBaseRepository } from "./base.repository.interface.js";
@@ -14,4 +15,10 @@ export interface IUserRepository extends IBaseRepository<IUserDocument, CreateUs
   updateAvatarUrl(id: string, avatarUrl: string): Promise<IUserDocument | null>;
   addCredentials(id: string, credentials: IUserCredential[]): Promise<IUserDocument | null>;
   removeCredential(id: string, credentialId: string): Promise<IUserDocument | null>;
+  searchActiveUsers(
+    query: string,
+    excludeUserId?: string,
+    limit?: number
+  ): Promise<IUserDocument[]>;
+  updateSessionStats(id: string, stats: UserSessionStatsDbUpdate): Promise<IUserDocument | null>;
 }

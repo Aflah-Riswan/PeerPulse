@@ -1,4 +1,7 @@
+import { QueryFilter, Types } from "mongoose";
 import { IUserDocument, UserModel } from "../../models/user.models.js";
+import { UserSessionStatsDbUpdate } from "../../types/grpc-user.types.js";
+import { UserModerationStatus } from "../../types/moderation.types.js";
 import { UpdateUserProfileInput } from "../../types/user-profile.types.js";
 import { CreateUserInput, IUserCredential } from "../../types/user.types.js";
 import { IUserRepository } from "../interface/user.repository.interface.js";
@@ -86,5 +89,45 @@ export class UserRepository
 
   async removeCredential(id: string, credentialId: string): Promise<IUserDocument | null> {
     return this.updateById(id, { $pull: { credentials: { _id: credentialId } } });
+  }
+
+  async searchActiveUsers(
+    query: string,
+    excludeUserId?: string,
+    limit = 20
+  ): Promise<IUserDocument[]> {
+    const trimmed = query.trim();
+    const filter: QueryFilter<IUserDocument> = {
+      "moderation.status": UserModerationStatus.ACTIVE
+    };
+
+    if (excludeUserId && Types.ObjectId.isValid(excludeUserId)) {
+      filter._id = { $ne: new Types.ObjectId(excludeUserId) };
+    }
+
+    if (trimmed) {
+      const escaped = trimmed.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const regex = new RegExp(escaped, "i");
+      filter.$or = [{ fullName: regex }, { email: regex }, { highlightedSkils: regex }];
+    }
+
+    return this.findMany(filter, {
+      sort: { reputationScore: -1 },
+      limit: Math.min(Math.max(1, limit), 50)
+    });
+  }
+
+  async updateSessionStats(
+    id: string,
+    stats: UserSessionStatsDbUpdate
+  ): Promise<IUserDocument | null> {
+    return this.updateById(id, {
+      $set: {
+        sessionsCompleted: stats.sessionsCompleted,
+        averageRating: stats.averageRating,
+        totalReviewsCount: stats.totalReviewsCount,
+        reputationScore: stats.reputationScore
+      }
+    });
   }
 }
