@@ -37,12 +37,58 @@ services:
       - PORT=5000
       - MONGO_URL=mongodb://mongo:27017/peerpulse_user_service
       - REDIS_URL=redis://redis:6379
-      - NOTIFICATION_SERVICE_URL=http://host.docker.internal:4000/api/v1/notifications
       - ELASTICSEARCH_URL=http://elasticsearch:9200
+      - RABBITMQ_URL=amqp://rabbitmq:5672
+      - RABBITMQ_OTP_QUEUE=notification.send_otp_email.rpc
+      - RABBITMQ_RPC_TIMEOUT_MS=10000
     depends_on:
-      - mongo
-      - redis
-      - elasticsearch
+      mongo:
+        condition: service_started
+      redis:
+        condition: service_started
+      elasticsearch:
+        condition: service_started
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - peerpulse-network
+
+  notification-service:
+    build:
+      context: ../../services/notification-service
+      dockerfile: Dockerfile
+    container_name: peerpulse-notification-service
+    restart: unless-stopped
+    ports:
+      - "4000:4000"
+    env_file:
+      - path: ../../services/notification-service/.env
+        required: false
+    environment:
+      - NODE_ENV=development
+      - PORT=4000
+      - RABBITMQ_URL=amqp://rabbitmq:5672
+      - RABBITMQ_OTP_QUEUE=notification.send_otp_email.rpc
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - peerpulse-network
+
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    container_name: peerpulse-rabbitmq
+    restart: unless-stopped
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
     networks:
       - peerpulse-network
   
@@ -92,3 +138,4 @@ volumes:
   mongo_data:
   redis_data:
   es_data:
+  rabbitmq_data:
