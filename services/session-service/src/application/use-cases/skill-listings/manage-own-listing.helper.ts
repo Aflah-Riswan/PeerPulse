@@ -5,6 +5,7 @@ import type {
   SkillListingType
 } from "../../../domain/types/session-domain.types.js";
 import { AppError } from "../../../errors/app.error.js";
+import type { ISkillListingSearchGateway } from "../../interfaces/gateways/skill-listing-search.gateway.interface.js";
 import type { IUserDirectoryGateway } from "../../interfaces/gateways/user-directory.gateway.interface.js";
 import type { ISkillCategoryRepository } from "../../interfaces/repositories/skill-category.repository.interface.js";
 import type { ISkillListingRepository } from "../../interfaces/repositories/skill-listing.repository.interface.js";
@@ -13,7 +14,11 @@ import type { PaginationMeta } from "../../types/base-repository.types.js";
 import type { UpdateMyRequestBody } from "../../types/my-learnings.types.js";
 import type { SkillListingDetails } from "../../types/skill-listing.types.js";
 import { resolveActiveCategory } from "../categories/skill-category.helper.js";
-import { addCreatorsToListings } from "./skill-listing-filter.helper.js";
+import {
+  addCreatorsToListings,
+  removeListingFromSearchSafe,
+  syncListingToSearchSafe
+} from "./skill-listing-filter.helper.js";
 
 const LOCKED_STATUSES = new Set(["matched", "completed"]);
 const ISO_DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
@@ -75,7 +80,8 @@ export const updateOwnListingByType = async (
   input: UpdateMyRequestBody & { listingId: string; userId: string },
   skillListingRepository: ISkillListingRepository,
   skillCategoryRepository: ISkillCategoryRepository,
-  userDirectoryGateway: IUserDirectoryGateway
+  userDirectoryGateway: IUserDirectoryGateway,
+  skillListingSearchGateway?: ISkillListingSearchGateway
 ): Promise<SkillListingDetails> => {
   const [existing, creator] = await Promise.all([
     getOwnedListing(input.listingId, input.userId, listingType, "edit", skillListingRepository),
@@ -146,6 +152,8 @@ export const updateOwnListingByType = async (
     throw new AppError("Listing not found", 404);
   }
 
+  await syncListingToSearchSafe(updated, skillListingSearchGateway);
+
   return toSkillListingDetails(updated, creator);
 };
 
@@ -153,7 +161,8 @@ export const deleteOwnListingByType = async (
   listingType: SkillListingType,
   listingId: string,
   userId: string,
-  skillListingRepository: ISkillListingRepository
+  skillListingRepository: ISkillListingRepository,
+  skillListingSearchGateway?: ISkillListingSearchGateway
 ): Promise<{ id: string }> => {
   const existing = await getOwnedListing(
     listingId,
@@ -167,6 +176,8 @@ export const deleteOwnListingByType = async (
   if (!deleted) {
     throw new AppError("Listing not found", 404);
   }
+
+  await removeListingFromSearchSafe(deleted.id, skillListingSearchGateway);
 
   return { id: deleted.id };
 };

@@ -1,5 +1,6 @@
 import type { SkillListingType } from "../../../domain/types/session-domain.types.js";
 import { AppError } from "../../../errors/app.error.js";
+import type { ISkillListingSearchGateway } from "../../interfaces/gateways/skill-listing-search.gateway.interface.js";
 import type { IUserDirectoryGateway } from "../../interfaces/gateways/user-directory.gateway.interface.js";
 import type { ISkillCategoryRepository } from "../../interfaces/repositories/skill-category.repository.interface.js";
 import type { ISkillListingRepository } from "../../interfaces/repositories/skill-listing.repository.interface.js";
@@ -9,6 +10,7 @@ import type {
   SkillListingDetails
 } from "../../types/skill-listing.types.js";
 import { resolveActiveCategory } from "../categories/skill-category.helper.js";
+import { syncListingToSearchSafe } from "./skill-listing-filter.helper.js";
 
 const RESTRICTED_MODERATION_STATUSES = new Set(["suspended", "banned"]);
 
@@ -17,7 +19,8 @@ export const createSkillListingWithCreator = async (
   input: CreateSkillListingInput,
   skillListingRepository: ISkillListingRepository,
   skillCategoryRepository: ISkillCategoryRepository,
-  userDirectoryGateway: IUserDirectoryGateway
+  userDirectoryGateway: IUserDirectoryGateway,
+  skillListingSearchGateway?: ISkillListingSearchGateway
 ): Promise<SkillListingDetails> => {
   const creator = await userDirectoryGateway.getUserById(input.userId);
 
@@ -61,6 +64,8 @@ export const createSkillListingWithCreator = async (
     preferredLanguage: input.preferredLanguage.trim() || creator.preferredLanguage || "English",
     secondaryLanguage: input.secondaryLanguage.trim() || "None"
   });
+
+  await syncListingToSearchSafe(createdListing, skillListingSearchGateway);
 
   return toSkillListingDetails(createdListing, creator);
 };

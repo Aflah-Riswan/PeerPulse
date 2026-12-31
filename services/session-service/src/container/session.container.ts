@@ -22,6 +22,8 @@ import { GetTeachingStudentRequestsUseCase } from "../application/use-cases/teac
 import { GetTeachingUpcomingClassesUseCase } from "../application/use-cases/teachings/get-teaching-upcoming-classes.use-case.js";
 import { UpdateMyTeachingOfferUseCase } from "../application/use-cases/teachings/update-my-teaching-offer.use-case.js";
 import { env } from "../infrastructure/config/env.js";
+import { esClient } from "../infrastructure/elasticsearch/elasticsearch.js";
+import { SkillListingSearchClient } from "../infrastructure/elasticsearch/skill-listing-search.client.js";
 import { UserGrpcClient } from "../infrastructure/grpc/clients/user-grpc.client.js";
 import { ReviewRepository } from "../infrastructure/repositories/review.repository.js";
 import { SessionRepository } from "../infrastructure/repositories/session.repository.js";
@@ -37,18 +39,25 @@ export const skillCategoryRepository = new SkillCategoryRepository();
 export const sessionRepository = new SessionRepository();
 export const reviewRepository = new ReviewRepository();
 export const userGrpcClient = new UserGrpcClient(env.USER_SERVICE_GRPC_URL, env.GRPC_TIMEOUT_MS);
+export const skillListingSearchClient = new SkillListingSearchClient(esClient);
 
 const createLearningRequestUseCase = new CreateLearningRequestUseCase(
   skillListingRepository,
   skillCategoryRepository,
-  userGrpcClient
+  userGrpcClient,
+  skillListingSearchClient
 );
 const createTeachingRequestUseCase = new CreateTeachingRequestUseCase(
   skillListingRepository,
   skillCategoryRepository,
-  userGrpcClient
+  userGrpcClient,
+  skillListingSearchClient
 );
-const getSkillListingsUseCase = new GetSkillListingsUseCase(skillListingRepository, userGrpcClient);
+const getSkillListingsUseCase = new GetSkillListingsUseCase(
+  skillListingRepository,
+  userGrpcClient,
+  skillListingSearchClient
+);
 const getSkillListingByIdUseCase = new GetSkillListingByIdUseCase(
   skillListingRepository,
   userGrpcClient
@@ -91,9 +100,13 @@ const getMyActiveRequestsUseCase = new GetMyActiveRequestsUseCase(
 const updateMyRequestUseCase = new UpdateMyRequestUseCase(
   skillListingRepository,
   skillCategoryRepository,
-  userGrpcClient
+  userGrpcClient,
+  skillListingSearchClient
 );
-const deleteMyRequestUseCase = new DeleteMyRequestUseCase(skillListingRepository);
+const deleteMyRequestUseCase = new DeleteMyRequestUseCase(
+  skillListingRepository,
+  skillListingSearchClient
+);
 const getMyFavoriteMentorsUseCase = new GetMyFavoriteMentorsUseCase(
   reviewRepository,
   sessionRepository,
@@ -137,9 +150,13 @@ const getMyTeachingOffersUseCase = new GetMyTeachingOffersUseCase(
 const updateMyTeachingOfferUseCase = new UpdateMyTeachingOfferUseCase(
   skillListingRepository,
   skillCategoryRepository,
-  userGrpcClient
+  userGrpcClient,
+  skillListingSearchClient
 );
-const deleteMyTeachingOfferUseCase = new DeleteMyTeachingOfferUseCase(skillListingRepository);
+const deleteMyTeachingOfferUseCase = new DeleteMyTeachingOfferUseCase(
+  skillListingRepository,
+  skillListingSearchClient
+);
 const getMyTeachingAppreciationsUseCase = new GetMyTeachingAppreciationsUseCase(
   reviewRepository,
   userGrpcClient

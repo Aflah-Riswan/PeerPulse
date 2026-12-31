@@ -1,3 +1,4 @@
+import type { ISkillListingSearchGateway } from "../../interfaces/gateways/skill-listing-search.gateway.interface.js";
 import type { IUserDirectoryGateway } from "../../interfaces/gateways/user-directory.gateway.interface.js";
 import type { ISkillCategoryRepository } from "../../interfaces/repositories/skill-category.repository.interface.js";
 import type { ISkillListingRepository } from "../../interfaces/repositories/skill-listing.repository.interface.js";
@@ -12,7 +13,8 @@ export class CreateLearningRequestUseCase implements ICreateLearningRequestUseCa
   constructor(
     private readonly skillListingRepository: ISkillListingRepository,
     private readonly skillCategoryRepository: ISkillCategoryRepository,
-    private readonly userDirectoryGateway: IUserDirectoryGateway
+    private readonly userDirectoryGateway: IUserDirectoryGateway,
+    private readonly skillListingSearchGateway?: ISkillListingSearchGateway
   ) {}
 
   async execute(input: CreateSkillListingInput): Promise<SkillListingDetails> {
@@ -21,7 +23,8 @@ export class CreateLearningRequestUseCase implements ICreateLearningRequestUseCa
       input,
       this.skillListingRepository,
       this.skillCategoryRepository,
-      this.userDirectoryGateway
+      this.userDirectoryGateway,
+      this.skillListingSearchGateway
     );
   }
 }
