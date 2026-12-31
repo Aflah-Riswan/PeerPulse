@@ -2,10 +2,7 @@ import path from "path";
 import * as grpc from "@grpc/grpc-js";
 import * as protoLoader from "@grpc/proto-loader";
 import type { IUserDirectoryGateway } from "../../../application/interfaces/gateways/user-directory.gateway.interface.js";
-import type {
-  UpdateUserStatsPayload,
-  UserProfileSummary
-} from "../../../application/types/user-directory.types.js";
+import type { UserProfileSummary } from "../../../application/types/user-directory.types.js";
 import { AppError } from "../../../errors/app.error.js";
 import type {
   GrpcUnaryMethod,
@@ -70,11 +67,6 @@ export class UserGrpcClient implements IUserDirectoryGateway {
     if (userIds.length === 0) return [];
     const res = await this.callUnary(this.client.GetUsersBatch, { userIds });
     return res.users ?? [];
-  }
-
-  async updateUserSessionStats(payload: UpdateUserStatsPayload): Promise<UserProfileSummary> {
-    const res = await this.callUnary(this.client.UpdateUserSessionStats, payload);
-    return res.user;
   }
 
   close(): void {
