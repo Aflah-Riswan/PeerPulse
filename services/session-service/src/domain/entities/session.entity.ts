@@ -29,6 +29,9 @@ export interface SessionEntity {
   escrowStatus: EscrowStatus;
   status: SessionStatus;
   initiatedBy: SessionInitiator;
+  cancelledBy: SessionInitiator | null;
+  dismissedByStudent: boolean;
+  dismissedByMentor: boolean;
   liveRoomId: string;
   actualStartedAt: Date | null;
   actualEndedAt: Date | null;

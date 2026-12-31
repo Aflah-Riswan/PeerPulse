@@ -5,7 +5,8 @@ import type {
   SessionInitiator,
   SessionStatus,
   SkillLevel,
-  SkillListingStatus
+  SkillListingStatus,
+  SkillListingType
 } from "../../domain/types/session-domain.types.js";
 import type { PaginationMeta } from "./base-repository.types.js";
 import type { SkillListingCreatorInfo, SkillListingDetails } from "./skill-listing.types.js";
@@ -55,6 +56,7 @@ export interface LearningSessionItem {
   escrowStatus: EscrowStatus;
   status: SessionStatus;
   initiatedBy: SessionInitiator;
+  cancelledBy: SessionInitiator | null;
   liveRoomId: string;
   actualStartedAt: Date | null;
   actualEndedAt: Date | null;
@@ -67,6 +69,7 @@ export interface LearningSessionItem {
   mentor: SkillListingCreatorInfo;
   review: SessionReviewSummary | null;
   listingStatus?: SkillListingStatus | null;
+  listingType?: SkillListingType | null;
 }
 
 export interface MySessionsListResult {

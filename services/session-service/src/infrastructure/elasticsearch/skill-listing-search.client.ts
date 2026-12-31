@@ -83,6 +83,10 @@ export class SkillListingSearchClient implements ISkillListingSearchGateway {
       filters.push({ term: { pricingType: params.pricingType } });
     }
 
+    const mustNot: estypes.QueryDslQueryContainer[] = params.excludeUserId
+      ? [{ term: { userId: params.excludeUserId } }]
+      : [];
+
     const response = await this.es.search({
       index: this.indexName,
       from: (params.page - 1) * params.limit,
@@ -119,7 +123,8 @@ export class SkillListingSearchClient implements ISkillListingSearchGateway {
             }
           ],
           minimum_should_match: 1,
-          filter: filters
+          filter: filters,
+          ...(mustNot.length > 0 ? { must_not: mustNot } : {})
         }
       },
       sort: buildSearchSort(params.sortBy)

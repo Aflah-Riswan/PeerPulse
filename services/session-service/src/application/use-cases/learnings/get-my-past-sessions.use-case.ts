@@ -4,7 +4,7 @@ import type { ISessionRepository } from "../../interfaces/repositories/session.r
 import type { ISkillListingRepository } from "../../interfaces/repositories/skill-listing.repository.interface.js";
 import type { IGetMyPastSessionsUseCase } from "../../interfaces/use-cases/get-my-past-sessions.use-case.interface.js";
 import type { GetMySessionsQuery, MySessionsListResult } from "../../types/my-learnings.types.js";
-import { getStudentSessionsByStatuses } from "./learning-session.helper.js";
+import { getStudentSessionsByFilter } from "./learning-session.helper.js";
 
 export class GetMyPastSessionsUseCase implements IGetMyPastSessionsUseCase {
   constructor(
@@ -15,9 +15,12 @@ export class GetMyPastSessionsUseCase implements IGetMyPastSessionsUseCase {
   ) {}
 
   async execute(query: GetMySessionsQuery): Promise<MySessionsListResult> {
-    return getStudentSessionsByStatuses(
+    return getStudentSessionsByFilter(
       query,
-      ["completed", "cancelled", "rejected", "disputed"],
+      {
+        status: { in: ["completed", "cancelled", "rejected", "disputed"] },
+        dismissedByStudent: false
+      },
       { createdAt: "desc" },
       true,
       this.sessionRepository,

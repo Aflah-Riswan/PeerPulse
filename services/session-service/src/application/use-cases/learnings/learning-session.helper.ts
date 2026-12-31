@@ -3,7 +3,8 @@ import type { ReviewEntity } from "../../../domain/entities/review.entity.js";
 import type { SessionEntity } from "../../../domain/entities/session.entity.js";
 import type {
   SessionStatus,
-  SkillListingStatus
+  SkillListingStatus,
+  SkillListingType
 } from "../../../domain/types/session-domain.types.js";
 import type { IUserDirectoryGateway } from "../../interfaces/gateways/user-directory.gateway.interface.js";
 import type { IReviewRepository } from "../../interfaces/repositories/review.repository.interface.js";
@@ -54,9 +55,12 @@ export const addMentorsToSessions = async (
   const listingStatusById = new Map<string, SkillListingStatus>(
     listings.map((listing) => [listing.id, listing.status])
   );
+  const listingTypeById = new Map<string, SkillListingType>(
+    listings.map((listing) => [listing.id, listing.type])
+  );
 
   return sessions.map((session) =>
-    toSessionWithMentor(session, mentorById, reviewBySessionId, listingStatusById)
+    toSessionWithMentor(session, mentorById, reviewBySessionId, listingStatusById, listingTypeById)
   );
 };
 

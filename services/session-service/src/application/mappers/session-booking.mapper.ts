@@ -20,6 +20,7 @@ export const toSessionProposalDetails = (session: SessionEntity): SessionProposa
   escrowStatus: session.escrowStatus,
   status: session.status,
   initiatedBy: session.initiatedBy,
+  cancelledBy: session.cancelledBy,
   liveRoomId: session.liveRoomId,
   rejectionReason: session.rejectionReason,
   createdAt: session.createdAt,

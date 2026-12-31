@@ -23,7 +23,8 @@ export class GetMyLearningSummaryUseCase implements IGetMyLearningSummaryUseCase
         }),
         this.sessionRepository.count({
           studentId: userId,
-          status: { in: ["completed", "cancelled", "rejected", "disputed"] }
+          status: { in: ["completed", "cancelled", "rejected", "disputed"] },
+          dismissedByStudent: false
         })
       ]);
 

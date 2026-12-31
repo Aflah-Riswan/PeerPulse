@@ -38,7 +38,7 @@ export class GetSkillListingsUseCase implements IGetSkillListingsUseCase {
 
     const [pageResult, counts] = await Promise.all([
       this.skillListingRepository.findPaginated(filter, input.page, input.limit, sort),
-      this.getTabCounts()
+      this.getTabCounts(input.excludeUserId)
     ]);
 
     const items = await addCreatorsToListings(pageResult.items, this.userDirectoryGateway);
@@ -65,11 +65,12 @@ export class GetSkillListingsUseCase implements IGetSkillListingsUseCase {
         category: input.category,
         level: input.level,
         pricingType: input.pricingType,
+        excludeUserId: input.excludeUserId,
         page: input.page,
         limit: input.limit,
         sortBy: input.sortBy
       }),
-      this.getTabCounts()
+      this.getTabCounts(input.excludeUserId)
     ]);
 
     const pagination = buildPaginationMeta(input.page, input.limit, searchResult.total);
@@ -79,7 +80,8 @@ export class GetSkillListingsUseCase implements IGetSkillListingsUseCase {
 
     const matchedListings = await this.skillListingRepository.findMany({
       id: { in: searchResult.listingIds },
-      status: "open"
+      status: "open",
+      ...(input.excludeUserId ? { userId: { not: input.excludeUserId } } : {})
     });
     const listingById = new Map<string, SkillListingEntity>(
       matchedListings.map((listing) => [listing.id, listing])
@@ -93,10 +95,11 @@ export class GetSkillListingsUseCase implements IGetSkillListingsUseCase {
     return { items, pagination, counts };
   }
 
-  private async getTabCounts(): Promise<SkillListingTabCounts> {
+  private async getTabCounts(excludeUserId?: string): Promise<SkillListingTabCounts> {
+    const ownerFilter = excludeUserId ? { userId: { not: excludeUserId } } : {};
     const [learnCount, teachCount] = await Promise.all([
-      this.skillListingRepository.count({ type: "learn", status: "open" }),
-      this.skillListingRepository.count({ type: "teach", status: "open" })
+      this.skillListingRepository.count({ type: "learn", status: "open", ...ownerFilter }),
+      this.skillListingRepository.count({ type: "teach", status: "open", ...ownerFilter })
     ]);
 
     return { learnCount, teachCount };

@@ -40,7 +40,8 @@ export class GetMyTeachingSummaryUseCase implements IGetMyTeachingSummaryUseCase
       }),
       this.sessionRepository.count({
         mentorId: userId,
-        status: { in: ["completed", "cancelled", "rejected", "disputed"] }
+        status: { in: ["completed", "cancelled", "rejected", "disputed"] },
+        dismissedByMentor: false
       }),
       this.reviewRepository.findByMentorId(userId),
       this.userDirectoryGateway.getUserById(userId).catch(() => null)

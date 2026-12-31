@@ -3,11 +3,13 @@ import type { IAcceptSessionProposalUseCase } from "../../application/interfaces
 import type { IBookSessionUseCase } from "../../application/interfaces/use-cases/book-session.use-case.interface.js";
 import type { ICancelSessionUseCase } from "../../application/interfaces/use-cases/cancel-session.use-case.interface.js";
 import type { IOfferToTeachUseCase } from "../../application/interfaces/use-cases/offer-to-teach.use-case.interface.js";
+import type { IReactivateCancelledSessionUseCase } from "../../application/interfaces/use-cases/reactivate-cancelled-session.use-case.interface.js";
 import type { IRejectSessionProposalUseCase } from "../../application/interfaces/use-cases/reject-session-proposal.use-case.interface.js";
 import type {
   AcceptSessionBody,
   BookSessionBody,
-  OfferTeachBody
+  OfferTeachBody,
+  ReactivateSessionBody
 } from "../../application/types/session-booking.types.js";
 import { AppError } from "../../errors/app.error.js";
 import type { ISessionBookingController } from "../interfaces/session-booking.controller.interface.js";
@@ -18,7 +20,8 @@ export class SessionBookingController implements ISessionBookingController {
     private readonly offerToTeachUseCase: IOfferToTeachUseCase,
     private readonly acceptSessionProposalUseCase: IAcceptSessionProposalUseCase,
     private readonly rejectSessionProposalUseCase: IRejectSessionProposalUseCase,
-    private readonly cancelSessionUseCase: ICancelSessionUseCase
+    private readonly cancelSessionUseCase: ICancelSessionUseCase,
+    private readonly reactivateCancelledSessionUseCase: IReactivateCancelledSessionUseCase
   ) {}
 
   private getUserId(req: Request): string {
@@ -123,6 +126,29 @@ export class SessionBookingController implements ISessionBookingController {
         success: true,
         message: "Session cancelled successfully",
         data: updated
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  reactivateSession = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const { id } = req.validatedParams as { id: string };
+      const body = req.body as ReactivateSessionBody;
+      const result = await this.reactivateCancelledSessionUseCase.execute({
+        ...body,
+        sessionId: id,
+        userId: this.getUserId(req)
+      });
+
+      res.status(200).json({
+        success: true,
+        message:
+          result.mode === "reopen_listing"
+            ? "Learning request reactivated and cleared from past sessions"
+            : "Session reactivated and moved back to active sessions",
+        data: result
       });
     } catch (error) {
       next(error);
