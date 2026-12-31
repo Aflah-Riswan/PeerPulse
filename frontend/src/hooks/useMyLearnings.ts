@@ -163,15 +163,35 @@ export const useMyLearnings = ({
   }, []);
 
   const toggleRequestStatus = useCallback(
-    async (listing: SkillListingItem) => {
+    async (listing: SkillListingItem): Promise<boolean> => {
       setBusyRequestId(listing.id);
       setActionError(null);
       try {
         const nextStatus = listing.status === "open" ? "closed" : "open";
         await myLearningsService.updateRequest(listing.id, { status: nextStatus });
         refetchAll();
+        return true;
       } catch (err) {
         setActionError(getErrorMessage(err, "Failed to update learning request status."));
+        return false;
+      } finally {
+        setBusyRequestId(null);
+      }
+    },
+    [refetchAll],
+  );
+
+  const reactivateRequest = useCallback(
+    async (listingId: string): Promise<boolean> => {
+      setBusyRequestId(listingId);
+      setActionError(null);
+      try {
+        await myLearningsService.updateRequest(listingId, { status: "open" });
+        refetchAll();
+        return true;
+      } catch (err) {
+        setActionError(getErrorMessage(err, "Failed to reactivate learning request."));
+        return false;
       } finally {
         setBusyRequestId(null);
       }
@@ -214,6 +234,7 @@ export const useMyLearnings = ({
     actionError,
     clearActionError: () => setActionError(null),
     toggleRequestStatus,
+    reactivateRequest,
     deleteRequest,
     refetchAll,
   };

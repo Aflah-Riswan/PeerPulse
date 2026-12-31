@@ -77,6 +77,7 @@ export const MyLearningsPage = () => {
     actionError,
     clearActionError,
     toggleRequestStatus,
+    reactivateRequest,
     deleteRequest,
     refetchAll,
   } = useMyLearnings({
@@ -100,12 +101,21 @@ export const MyLearningsPage = () => {
   };
 
   const handleToggleStatus = async (listing: SkillListingItem) => {
-    await toggleRequestStatus(listing);
+    const ok = await toggleRequestStatus(listing);
+    if (!ok) return;
     setNotice(
       listing.status === "open"
         ? `Learning request "${listing.topic}" paused.`
-        : `Learning request "${listing.topic}" reopened.`,
+        : listing.status === "matched"
+          ? `Learning request "${listing.topic}" reactivated on Skill Exchange.`
+          : `Learning request "${listing.topic}" reopened.`,
     );
+  };
+
+  const handleReactivateRequest = async (listingId: string) => {
+    const ok = await reactivateRequest(listingId);
+    if (!ok) return;
+    setNotice("Learning request reactivated and published back to Skill Exchange.");
   };
 
   const handleDeleteRequest = async (requestId: string) => {
@@ -435,6 +445,36 @@ export const MyLearningsPage = () => {
                           <span>{session.status === "pending" ? "Withdraw" : "Cancel"}</span>
                         </button>
                       </div>
+                    ) : activeTab === "past" &&
+                      session.status === "cancelled" &&
+                      session.listingId ? (
+                      session.listingStatus === "open" ? (
+                        <Link
+                          to={ROUTES.SKILL_EXCHANGE}
+                          className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700 transition hover:bg-emerald-100"
+                        >
+                          <CheckCircle2 size={13} />
+                          <span>Active in Skill Exchange</span>
+                        </Link>
+                      ) : session.listingStatus === "matched" ||
+                        session.listingStatus === "closed" ? (
+                        <button
+                          type="button"
+                          disabled={busyRequestId === session.listingId}
+                          onClick={() => void handleReactivateRequest(session.listingId!)}
+                          className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-1.5 text-xs font-bold text-white shadow-2xs transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
+                        >
+                          <RefreshCw
+                            size={13}
+                            className={busyRequestId === session.listingId ? "animate-spin" : ""}
+                          />
+                          <span>
+                            {busyRequestId === session.listingId
+                              ? "Reactivating..."
+                              : "Reactivate Request"}
+                          </span>
+                        </button>
+                      ) : null
                     ) : null
                   }
                 />
