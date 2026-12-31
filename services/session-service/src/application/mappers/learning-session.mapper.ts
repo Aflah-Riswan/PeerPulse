@@ -1,5 +1,6 @@
 import type { ReviewEntity } from "../../domain/entities/review.entity.js";
 import type { SessionEntity } from "../../domain/entities/session.entity.js";
+import type { SkillListingStatus } from "../../domain/types/session-domain.types.js";
 import type { LearningSessionItem, SessionReviewSummary } from "../types/my-learnings.types.js";
 import type { UserProfileSummary } from "../types/user-directory.types.js";
 import { defaultCreatorInfo, toCreatorInfo } from "./skill-listing.mapper.js";
@@ -18,7 +19,8 @@ const toReviewSummary = (review?: ReviewEntity): SessionReviewSummary | null => 
 export const toSessionWithMentor = (
   session: SessionEntity,
   mentorById: Map<string, UserProfileSummary>,
-  reviewBySessionId: Map<string, ReviewEntity>
+  reviewBySessionId: Map<string, ReviewEntity>,
+  listingStatusById?: Map<string, SkillListingStatus>
 ): LearningSessionItem => {
   const mentor = mentorById.get(session.mentorId);
   const review = reviewBySessionId.get(session.id);
@@ -52,6 +54,7 @@ export const toSessionWithMentor = (
     createdAt: session.createdAt,
     updatedAt: session.updatedAt,
     mentor: mentor ? toCreatorInfo(mentor) : defaultCreatorInfo(session.mentorId),
-    review: toReviewSummary(review)
+    review: toReviewSummary(review),
+    listingStatus: session.listingId ? (listingStatusById?.get(session.listingId) ?? null) : null
   };
 };

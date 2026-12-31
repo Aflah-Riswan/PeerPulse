@@ -1,10 +1,14 @@
 import type { Prisma } from "@prisma/client";
 import type { ReviewEntity } from "../../../domain/entities/review.entity.js";
 import type { SessionEntity } from "../../../domain/entities/session.entity.js";
-import type { SessionStatus } from "../../../domain/types/session-domain.types.js";
+import type {
+  SessionStatus,
+  SkillListingStatus
+} from "../../../domain/types/session-domain.types.js";
 import type { IUserDirectoryGateway } from "../../interfaces/gateways/user-directory.gateway.interface.js";
 import type { IReviewRepository } from "../../interfaces/repositories/review.repository.interface.js";
 import type { ISessionRepository } from "../../interfaces/repositories/session.repository.interface.js";
+import type { ISkillListingRepository } from "../../interfaces/repositories/skill-listing.repository.interface.js";
 import { toSessionWithMentor } from "../../mappers/learning-session.mapper.js";
 import type { SortDirection } from "../../types/base-repository.types.js";
 import type {
@@ -18,7 +22,8 @@ export const addMentorsToSessions = async (
   sessions: SessionEntity[],
   includeReviews: boolean,
   userDirectoryGateway: IUserDirectoryGateway,
-  reviewRepository: IReviewRepository
+  reviewRepository: IReviewRepository,
+  skillListingRepository?: ISkillListingRepository
 ): Promise<LearningSessionItem[]> => {
   if (sessions.length === 0) {
     return [];
@@ -26,10 +31,18 @@ export const addMentorsToSessions = async (
 
   const mentorIds = Array.from(new Set(sessions.map((item) => item.mentorId)));
   const sessionIds = sessions.map((item) => item.id);
+  const listingIds = includeReviews
+    ? Array.from(
+        new Set(sessions.map((item) => item.listingId).filter((id): id is string => Boolean(id)))
+      )
+    : [];
 
-  const [mentors, reviews] = await Promise.all([
+  const [mentors, reviews, listings] = await Promise.all([
     userDirectoryGateway.getUsersBatch(mentorIds),
-    includeReviews ? reviewRepository.findBySessionIds(sessionIds) : Promise.resolve([])
+    includeReviews ? reviewRepository.findBySessionIds(sessionIds) : Promise.resolve([]),
+    includeReviews && skillListingRepository && listingIds.length > 0
+      ? skillListingRepository.findMany({ id: { in: listingIds } })
+      : Promise.resolve([])
   ]);
 
   const mentorById = new Map<string, UserProfileSummary>(
@@ -38,8 +51,13 @@ export const addMentorsToSessions = async (
   const reviewBySessionId = new Map<string, ReviewEntity>(
     reviews.map((review) => [review.sessionId, review])
   );
+  const listingStatusById = new Map<string, SkillListingStatus>(
+    listings.map((listing) => [listing.id, listing.status])
+  );
 
-  return sessions.map((session) => toSessionWithMentor(session, mentorById, reviewBySessionId));
+  return sessions.map((session) =>
+    toSessionWithMentor(session, mentorById, reviewBySessionId, listingStatusById)
+  );
 };
 
 export const getStudentSessionsByStatuses = async (
@@ -49,7 +67,8 @@ export const getStudentSessionsByStatuses = async (
   includeReviews: boolean,
   sessionRepository: ISessionRepository,
   userDirectoryGateway: IUserDirectoryGateway,
-  reviewRepository: IReviewRepository
+  reviewRepository: IReviewRepository,
+  skillListingRepository?: ISkillListingRepository
 ): Promise<MySessionsListResult> => {
   return getStudentSessionsByFilter(
     query,
@@ -58,7 +77,8 @@ export const getStudentSessionsByStatuses = async (
     includeReviews,
     sessionRepository,
     userDirectoryGateway,
-    reviewRepository
+    reviewRepository,
+    skillListingRepository
   );
 };
 
@@ -69,7 +89,8 @@ export const getStudentSessionsByFilter = async (
   includeReviews: boolean,
   sessionRepository: ISessionRepository,
   userDirectoryGateway: IUserDirectoryGateway,
-  reviewRepository: IReviewRepository
+  reviewRepository: IReviewRepository,
+  skillListingRepository?: ISkillListingRepository
 ): Promise<MySessionsListResult> => {
   const filter: Prisma.SessionWhereInput = {
     studentId: query.userId,
@@ -85,7 +106,8 @@ export const getStudentSessionsByFilter = async (
     result.items,
     includeReviews,
     userDirectoryGateway,
-    reviewRepository
+    reviewRepository,
+    skillListingRepository
   );
 
   return {

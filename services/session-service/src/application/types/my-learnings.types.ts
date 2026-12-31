@@ -66,6 +66,7 @@ export interface LearningSessionItem {
   updatedAt: Date;
   mentor: SkillListingCreatorInfo;
   review: SessionReviewSummary | null;
+  listingStatus?: SkillListingStatus | null;
 }
 
 export interface MySessionsListResult {
