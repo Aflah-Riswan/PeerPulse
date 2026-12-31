@@ -11,14 +11,18 @@ import {
   PlusCircle,
   Presentation,
   RefreshCw,
+  Send,
   Star,
   Wallet,
+  XCircle,
 } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { PaginationControls } from "../../components/common/PaginationControls";
 import { SessionStatCard } from "../../components/common/SessionStatCard";
 import { AppLayout } from "../../components/layouts/AppLayout";
+import { AcceptScheduleModal } from "../../components/sessions/AcceptScheduleModal";
+import { RejectSessionModal } from "../../components/sessions/RejectSessionModal";
 import { SessionCard } from "../../components/sessions/SessionCard";
 import { SessionNotesModal } from "../../components/sessions/SessionNotesModal";
 import { OwnListingSideCard } from "../../components/skill-exchange/OwnListingSideCard";
@@ -47,6 +51,11 @@ export const MyTeachingsPage = () => {
 
   const [modalState, setModalState] = useState<ModalState>(null);
   const [selectedSession, setSelectedSession] = useState<TeachingSessionItem | null>(null);
+  const [acceptTarget, setAcceptTarget] = useState<TeachingSessionItem | null>(null);
+  const [rejectTarget, setRejectTarget] = useState<{
+    session: TeachingSessionItem;
+    mode: "reject" | "cancel";
+  } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
   const { categories: activeCategories } = useSkillCategories();
@@ -330,6 +339,29 @@ export const MyTeachingsPage = () => {
               <button
                 type="button"
                 onClick={() => {
+                  setActiveTab("sent-offers");
+                  setSessionPage(1);
+                }}
+                className={`inline-flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition ${
+                  activeTab === "sent-offers"
+                    ? "bg-indigo-600 text-white"
+                    : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                }`}
+              >
+                <Send size={15} />
+                <span>Sent Offers</span>
+                <span
+                  className={`rounded-full px-2 py-0.5 text-xs font-extrabold ${
+                    activeTab === "sent-offers" ? "bg-white/20 text-white" : "bg-white text-slate-700"
+                  }`}
+                >
+                  {summary?.sentOffersCount ?? 0}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
                   setActiveTab("past");
                   setSessionPage(1);
                 }}
@@ -395,6 +427,8 @@ export const MyTeachingsPage = () => {
                 <CalendarCheck size={30} className="text-slate-300" />
               ) : activeTab === "requests" ? (
                 <BellRing size={30} className="text-slate-300" />
+              ) : activeTab === "sent-offers" ? (
+                <Send size={30} className="text-slate-300" />
               ) : (
                 <History size={30} className="text-slate-300" />
               )}
@@ -403,14 +437,18 @@ export const MyTeachingsPage = () => {
                   ? "No upcoming teaching classes"
                   : activeTab === "requests"
                     ? "No incoming student requests"
-                    : "No past teaching sessions yet"}
+                    : activeTab === "sent-offers"
+                      ? "No pending teaching offers sent"
+                      : "No past teaching sessions yet"}
               </h3>
               <p className="max-w-md text-xs leading-relaxed text-slate-500">
                 {activeTab === "upcoming"
                   ? "Confirmed upcoming 1-on-1 teaching sessions will appear here."
                   : activeTab === "requests"
                     ? "Students who request to book your teaching offers will show up here for review."
-                    : "Your completed or past teaching sessions and student reviews will appear here."}
+                    : activeTab === "sent-offers"
+                      ? "Teaching offers you propose to learners in Skill Exchange appear here while awaiting confirmation."
+                      : "Your completed or past teaching sessions and student reviews will appear here."}
               </p>
               <button
                 type="button"
@@ -431,14 +469,53 @@ export const MyTeachingsPage = () => {
                   peerRoleLabel="Student"
                   onViewDetails={() => setSelectedSession(session)}
                   footerExtra={
-                    session.status === "pending" ? (
-                      <span className="text-xs font-semibold text-amber-700">
-                        Pending confirmation
-                      </span>
-                    ) : session.status === "scheduled" || session.status === "live" ? (
-                      <span className="text-xs font-semibold text-indigo-700">
-                        Room ID: {session.liveRoomId || "Assigned on start"}
-                      </span>
+                    activeTab === "requests" ? (
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setRejectTarget({ session, mode: "reject" })}
+                          className="inline-flex cursor-pointer items-center gap-1 rounded-xl border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-700 transition hover:bg-rose-100"
+                        >
+                          <XCircle size={13} />
+                          <span>Reject</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setAcceptTarget(session)}
+                          className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-1.5 text-xs font-bold text-white shadow-2xs transition hover:bg-emerald-700"
+                        >
+                          <CalendarCheck size={13} />
+                          <span>Accept &amp; Schedule</span>
+                        </button>
+                      </div>
+                    ) : activeTab === "sent-offers" ? (
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        <span className="text-xs font-semibold text-amber-700">
+                          Awaiting student confirmation
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setRejectTarget({ session, mode: "cancel" })}
+                          className="inline-flex cursor-pointer items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700"
+                        >
+                          <XCircle size={13} />
+                          <span>Withdraw Offer</span>
+                        </button>
+                      </div>
+                    ) : activeTab === "upcoming" ? (
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        <span className="text-xs font-semibold text-indigo-700">
+                          Room: {session.liveRoomId || "Assigned on start"}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setRejectTarget({ session, mode: "cancel" })}
+                          className="inline-flex cursor-pointer items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700"
+                        >
+                          <XCircle size={13} />
+                          <span>Cancel Session</span>
+                        </button>
+                      </div>
                     ) : null
                   }
                 />
@@ -509,6 +586,38 @@ export const MyTeachingsPage = () => {
           peer={selectedSession.student}
           peerRoleLabel="Student"
           onClose={() => setSelectedSession(null)}
+        />
+      )}
+
+      {acceptTarget && (
+        <AcceptScheduleModal
+          session={acceptTarget}
+          peer={acceptTarget.student}
+          peerRoleLabel="Student"
+          onClose={() => setAcceptTarget(null)}
+          onAccepted={(details) => {
+            setActiveTab("upcoming");
+            setSessionPage(1);
+            setNotice(
+              `Session "${details.topic}" accepted and scheduled for ${details.scheduledDate} at ${details.startTime}.`,
+            );
+          }}
+        />
+      )}
+
+      {rejectTarget && (
+        <RejectSessionModal
+          session={rejectTarget.session}
+          peer={rejectTarget.session.student}
+          mode={rejectTarget.mode}
+          onClose={() => setRejectTarget(null)}
+          onCompleted={(details) => {
+            setNotice(
+              rejectTarget.mode === "reject"
+                ? `Rejected request for "${details.topic}".`
+                : `Session "${details.topic}" cancelled.`,
+            );
+          }}
         />
       )}
     </AppLayout>

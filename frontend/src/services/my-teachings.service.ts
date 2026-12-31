@@ -50,6 +50,17 @@ export const myTeachingsService = {
     return data;
   },
 
+  async getSentOffers(
+    params: GetSessionListParams,
+    signal?: AbortSignal,
+  ): Promise<PaginatedTeachingSessionsResponse> {
+    const { data } = await apiClient.get<PaginatedTeachingSessionsResponse>(
+      API_ENDPOINTS.SESSIONS.MY_TEACHINGS.SENT_OFFERS,
+      { params: cleanQueryParams(params), signal },
+    );
+    return data;
+  },
+
   async getPastSessions(
     params: GetSessionListParams,
     signal?: AbortSignal,

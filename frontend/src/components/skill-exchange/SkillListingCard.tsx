@@ -1,10 +1,12 @@
 import {
   BadgeCheck,
   Calendar,
+  CalendarCheck,
   Clock,
   Eye,
   GraduationCap,
   HandHelping,
+  Handshake,
   Hourglass,
   Languages,
   Star,
@@ -14,7 +16,9 @@ import { getInitials } from "../../utils/format.utils";
 
 interface SkillListingCardProps {
   listing: SkillListingItem;
+  isOwner?: boolean;
   onViewDetails: (listingId: string) => void;
+  onActionClick?: (listing: SkillListingItem) => void;
 }
 
 const LEVEL_BADGE_MAP: Record<SkillListingItem["level"], string> = {
@@ -23,7 +27,12 @@ const LEVEL_BADGE_MAP: Record<SkillListingItem["level"], string> = {
   advanced: "bg-rose-50 text-rose-700 border-rose-200",
 };
 
-export const SkillListingCard = ({ listing, onViewDetails }: SkillListingCardProps) => {
+export const SkillListingCard = ({
+  listing,
+  isOwner = false,
+  onViewDetails,
+  onActionClick,
+}: SkillListingCardProps) => {
   const isLearn = listing.type === "learn";
 
   return (
@@ -147,14 +156,38 @@ export const SkillListingCard = ({ listing, onViewDetails }: SkillListingCardPro
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={() => onViewDetails(listing.id)}
-          className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50/80 px-4 py-2 text-xs font-bold whitespace-nowrap text-indigo-700 transition hover:bg-indigo-600 hover:text-white"
-        >
-          <Eye size={14} />
-          <span>View Details</span>
-        </button>
+        <div className="flex shrink-0 items-center gap-2">
+          <button
+            type="button"
+            onClick={() => onViewDetails(listing.id)}
+            className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold whitespace-nowrap text-slate-700 transition hover:border-indigo-300 hover:bg-slate-50"
+          >
+            <Eye size={14} />
+            <span>Details</span>
+          </button>
+
+          {isOwner ? (
+            <span className="rounded-xl border border-slate-200 bg-slate-100 px-3 py-2 text-[11px] font-bold whitespace-nowrap text-slate-600">
+              Your Post
+            </span>
+          ) : (
+            onActionClick &&
+            listing.status === "open" && (
+              <button
+                type="button"
+                onClick={() => onActionClick(listing)}
+                className={`inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold whitespace-nowrap text-white shadow-xs transition ${
+                  isLearn
+                    ? "bg-emerald-600 hover:bg-emerald-700"
+                    : "bg-indigo-600 hover:bg-indigo-700"
+                }`}
+              >
+                {isLearn ? <Handshake size={14} /> : <CalendarCheck size={14} />}
+                <span>{isLearn ? "Offer to Teach" : "Book Session"}</span>
+              </button>
+            )
+          )}
+        </div>
       </div>
     </article>
   );

@@ -11,6 +11,7 @@ export interface MyTeachingSummary {
   totalReviewsCount: number;
   walletEarningsInr: number;
   pendingRequestsCount: number;
+  sentOffersCount: number;
   upcomingClassesCount: number;
   pastSessionsCount: number;
 }
