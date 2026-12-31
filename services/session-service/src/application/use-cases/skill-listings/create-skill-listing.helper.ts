@@ -1,12 +1,14 @@
 import type { SkillListingType } from "../../../domain/types/session-domain.types.js";
 import { AppError } from "../../../errors/app.error.js";
 import type { IUserDirectoryGateway } from "../../interfaces/gateways/user-directory.gateway.interface.js";
+import type { ISkillCategoryRepository } from "../../interfaces/repositories/skill-category.repository.interface.js";
 import type { ISkillListingRepository } from "../../interfaces/repositories/skill-listing.repository.interface.js";
 import { toSkillListingDetails } from "../../mappers/skill-listing.mapper.js";
 import type {
   CreateSkillListingInput,
   SkillListingDetails
 } from "../../types/skill-listing.types.js";
+import { resolveActiveCategory } from "../categories/skill-category.helper.js";
 
 const RESTRICTED_MODERATION_STATUSES = new Set(["suspended", "banned"]);
 
@@ -14,6 +16,7 @@ export const createSkillListingWithCreator = async (
   listingType: SkillListingType,
   input: CreateSkillListingInput,
   skillListingRepository: ISkillListingRepository,
+  skillCategoryRepository: ISkillCategoryRepository,
   userDirectoryGateway: IUserDirectoryGateway
 ): Promise<SkillListingDetails> => {
   const creator = await userDirectoryGateway.getUserById(input.userId);
@@ -26,6 +29,15 @@ export const createSkillListingWithCreator = async (
     throw new AppError("Paid listings require a fee of at least 1 INR", 400);
   }
 
+  const category = await resolveActiveCategory(
+    input.category,
+    "",
+    input.userId,
+    creator.role,
+    false,
+    skillCategoryRepository
+  );
+
   const normalizedPriceInr =
     input.pricingType === "free" ? 0 : Math.round(input.priceInr * 100) / 100;
   const normalizedSkillName = input.skillName.trim() || input.topic.trim();
@@ -34,7 +46,7 @@ export const createSkillListingWithCreator = async (
     userId: input.userId,
     type: listingType,
     topic: input.topic.trim(),
-    category: input.category.trim(),
+    category: category.name,
     skillName: normalizedSkillName,
     level: input.level,
     description: input.description.trim(),
