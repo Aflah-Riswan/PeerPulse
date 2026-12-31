@@ -132,6 +132,26 @@ services:
     networks:
       - peerpulse-network
 
+  postgres:
+    image: postgres:16-alpine
+    container_name: peerpulse-postgres
+    restart: unless-stopped
+    environment:
+      - POSTGRES_USER=peerpulse
+      - POSTGRES_PASSWORD=peerpulse
+      - POSTGRES_DB=peerpulse_session_service
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U peerpulse -d peerpulse_session_service"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - peerpulse-network
+
 networks:
   peerpulse-network:
     driver: bridge
@@ -141,3 +161,4 @@ volumes:
   redis_data:
   es_data:
   rabbitmq_data:
+  postgres_data:

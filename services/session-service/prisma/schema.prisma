@@ -1,0 +1,175 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum SkillListingType {
+  learn
+  teach
+}
+
+enum SkillLevel {
+  beginner
+  intermediate
+  advanced
+}
+
+enum PricingType {
+  free
+  paid
+}
+
+enum SkillListingStatus {
+  open
+  matched
+  completed
+  closed
+  taken_down
+}
+
+enum EscrowStatus {
+  none
+  held
+  released
+  refunded
+  disputed
+}
+
+enum SessionStatus {
+  pending
+  scheduled
+  live
+  completed
+  rejected
+  cancelled
+  disputed
+}
+
+enum DisputeStatus {
+  open
+  review
+  resolved
+}
+
+enum DisputeResolution {
+  release_to_mentor
+  refund_to_student
+  dismissed
+}
+
+model SkillListing {
+  id                String             @id @default(uuid()) @db.Uuid
+  userId            String             @map("user_id")
+  type              SkillListingType
+  topic             String
+  category          String
+  skillName         String             @map("skill_name")
+  level             SkillLevel
+  description       String
+  pricingType       PricingType        @map("pricing_type")
+  priceInr          Decimal            @default(0) @map("price_inr") @db.Decimal(10, 2)
+  urgency           String
+  preferredDate     String             @map("preferred_date")
+  deadlineDate      String             @map("deadline_date")
+  timeOfDay         String             @map("time_of_day")
+  targetTime        String             @map("target_time")
+  durationMinutes   Int                @default(60) @map("duration_minutes")
+  preferredLanguage String             @map("preferred_language")
+  secondaryLanguage String             @default("None") @map("secondary_language")
+  status            SkillListingStatus @default(open)
+  takenDownReason   String?            @map("taken_down_reason")
+  createdAt         DateTime           @default(now()) @map("created_at")
+  updatedAt         DateTime           @updatedAt @map("updated_at")
+
+  sessions Session[]
+
+  @@index([type, status, category, createdAt])
+  @@index([userId, status])
+  @@map("skill_listings")
+}
+
+model Session {
+  id               String        @id @default(uuid()) @db.Uuid
+  studentId        String        @map("student_id")
+  mentorId         String        @map("mentor_id")
+  listingId        String?       @map("listing_id") @db.Uuid
+  recordingUrl     String?       @map("recording_url")
+  topic            String
+  category         String
+  studentNote      String        @default("") @map("student_note")
+  scheduledDate    String        @map("scheduled_date")
+  timeSlot         String        @map("time_slot")
+  startTime        String        @map("start_time")
+  endTime          String        @map("end_time")
+  newScheduledDate String?       @map("new_scheduled_date")
+  newTimeSlot      String?       @map("new_time_slot")
+  newStartTime     String?       @map("new_start_time")
+  newEndTime       String?       @map("new_end_time")
+  durationMinutes  Int           @default(60) @map("duration_minutes")
+  pricingType      PricingType   @default(free) @map("pricing_type")
+  feeAmountInr     Decimal       @default(0) @map("fee_amount_inr") @db.Decimal(10, 2)
+  escrowStatus     EscrowStatus  @default(none) @map("escrow_status")
+  status           SessionStatus @default(pending)
+  liveRoomId       String        @unique @map("live_room_id")
+  actualStartedAt  DateTime?     @map("actual_started_at")
+  actualEndedAt    DateTime?     @map("actual_ended_at")
+  rejectionReason  String?       @map("rejection_reason")
+  sessionNotes     String        @default("") @map("session_notes")
+  assignedAiTopics Json          @default("[]") @map("assigned_ai_topics")
+  hasReviewed      Boolean       @default(false) @map("has_reviewed")
+  createdAt        DateTime      @default(now()) @map("created_at")
+  updatedAt        DateTime      @updatedAt @map("updated_at")
+
+  listing  SkillListing? @relation(fields: [listingId], references: [id], onDelete: SetNull)
+  review   Review?
+  disputes Dispute[]
+
+  @@index([studentId, status])
+  @@index([mentorId, status])
+  @@index([mentorId, scheduledDate, startTime])
+  @@map("sessions")
+}
+
+model Review {
+  id          String   @id @default(uuid()) @db.Uuid
+  sessionId   String   @unique @map("session_id") @db.Uuid
+  mentorId    String   @map("mentor_id")
+  studentId   String   @map("student_id")
+  topic       String
+  rating      Int
+  compliments String[] @default([])
+  comment     String   @default("")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  session Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([mentorId, createdAt])
+  @@map("reviews")
+}
+
+model Dispute {
+  id                   String             @id @default(uuid()) @db.Uuid
+  sessionId            String             @map("session_id") @db.Uuid
+  complainedBy         String             @map("complained_by")
+  accusedId            String             @map("accused_id")
+  disputedAmountInr    Decimal            @default(0) @map("disputed_amount_inr") @db.Decimal(10, 2)
+  reason               String
+  complaintDescription String             @map("complaint_description")
+  status               DisputeStatus      @default(open)
+  resolution           DisputeResolution?
+  adminRulingNotes     String?            @map("admin_ruling_notes")
+  resolvedBy           String?            @map("resolved_by")
+  createdAt            DateTime           @default(now()) @map("created_at")
+  resolvedAt           DateTime?          @map("resolved_at")
+
+  session Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId])
+  @@index([status, createdAt])
+  @@map("disputes")
+}

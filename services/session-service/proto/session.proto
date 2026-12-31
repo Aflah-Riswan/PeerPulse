@@ -1,0 +1,38 @@
+syntax = "proto3";
+
+package session;
+
+service SessionGrpcService {
+  rpc CreateInstantSession (CreateInstantSessionRequest) returns (SessionSummaryResponse);
+  rpc GetSessionById (GetSessionByIdRequest) returns (SessionSummaryResponse);
+}
+
+message CreateInstantSessionRequest {
+  string student_id = 1;
+  string mentor_id = 2;
+  string topic = 3;
+  string category = 4;
+  int32 duration_minutes = 5;
+}
+
+message GetSessionByIdRequest {
+  string session_id = 1;
+}
+
+message SessionSummary {
+  string id = 1;
+  string live_room_id = 2;
+  string student_id = 3;
+  string mentor_id = 4;
+  string topic = 5;
+  string category = 6;
+  string status = 7;
+  string scheduled_date = 8;
+  string start_time = 9;
+  string end_time = 10;
+  int32 duration_minutes = 11;
+}
+
+message SessionSummaryResponse {
+  SessionSummary session = 1;
+}
