@@ -30,4 +30,10 @@ export const API_ENDPOINTS = {
     USER_CREDENTIAL_REVIEW: (userId: string, credentialId: string) =>
       `/admin/users/${userId}/credentials/${credentialId}`,
   },
-}
+  SESSIONS: {
+    LISTINGS: "/sessions/listings",
+    LISTING_BY_ID: (id: string) => `/sessions/listings/${id}`,
+    CREATE_LEARNING_REQUEST: "/sessions/listings/learning-requests",
+    CREATE_TEACHING_REQUEST: "/sessions/listings/teaching-requests",
+  },
+};

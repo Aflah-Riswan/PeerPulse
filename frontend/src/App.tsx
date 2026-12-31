@@ -4,6 +4,7 @@ import { ROUTES } from "./constants/routes.constants";
 import { LoginPage } from "./pages/auth/LoginPage";
 import { SignupPage } from "./pages/auth/SignupPage";
 import { HomePage } from "./pages/home/HomePage";
+import { SkillExchangePage } from "./pages/skill-exchange/SkillExchangePage";
 import { UserProfilePage } from "./pages/profile/UserProfilePage";
 import { ProtectedRoute } from "./components/guards/ProtectedRoutes";
 import { ForgotPasswordPage } from "./pages/auth/ForgotPasswordPage";
@@ -70,6 +71,7 @@ export function App() {
 
         <Route element={<ProtectedRoute />}>
           <Route path={ROUTES.HOME} element={<HomePage />} />
+          <Route path={ROUTES.SKILL_EXCHANGE} element={<SkillExchangePage />} />
           <Route path={ROUTES.USER_PROFILE} element={<UserProfilePage />} />
         </Route>
 

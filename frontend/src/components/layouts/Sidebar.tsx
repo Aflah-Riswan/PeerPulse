@@ -14,31 +14,73 @@ import {
   Wallet,
 } from "lucide-react";
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { ROUTES } from "../../constants/routes.constants";
-import { useAppDispatch, useAppSelector } from "../../store/hooks";
 import { logoutUser } from "../../store/auth.slice";
+import { useAppDispatch, useAppSelector } from "../../store/hooks";
 import { getInitials } from "../../utils/format.utils";
 
+interface SidebarProps {
+  onOpenPostModal: () => void;
+}
 
 const MENU_ITEMS = [
-  { label: "Home", href: "/home", icon: <Home size={19} />, active: true },
-  { label: "Skill Exchange", href: "/skill-exchange", icon: <Handshake size={19} /> },
-  { label: "My Learnings", href: "/my-learnings", icon: <BookOpen size={19} />, badge: "Student" },
-  { label: "My Teachings", href: "/my-teachings", icon: <Presentation size={19} />, badge: "Hub" },
-  { label: "Live Room", href: "/live-room", icon: <Video size={19} />, badge: "LIVE", badgeType: "live" },
-  { label: "Circles", href: "/circles", icon: <Globe size={19} /> },
-  { label: "AI Arena", href: "/ai-arena", icon: <Bot size={19} /> },
-  { label: "Buddies", href: "/peer-network", icon: <MessageCircle size={19} />, badge: "12 Online" },
-  { label: "My Wallet", href: "/wallet", icon: <Wallet size={19} />, badge: "🪙 540", badgeType: "wallet" },
+  { label: "Home", href: ROUTES.HOME, icon: <Home size={19} />, implemented: true },
+  {
+    label: "Skill Exchange",
+    href: ROUTES.SKILL_EXCHANGE,
+    icon: <Handshake size={19} />,
+    implemented: true,
+  },
+  {
+    label: "My Learnings",
+    href: ROUTES.MY_LEARNINGS,
+    icon: <BookOpen size={19} />,
+    badge: "Student",
+    implemented: true,
+  },
+  {
+    label: "My Teachings",
+    href: ROUTES.MY_TEACHINGS,
+    icon: <Presentation size={19} />,
+    badge: "Hub",
+    implemented: true,
+  },
+  {
+    label: "Live Room",
+    href: "/live-room",
+    icon: <Video size={19} />,
+    badge: "Soon",
+    badgeType: "live",
+    implemented: false,
+  },
+  { label: "Circles", href: "/circles", icon: <Globe size={19} />, implemented: false },
+  { label: "AI Arena", href: "/ai-arena", icon: <Bot size={19} />, implemented: false },
+  {
+    label: "Buddies",
+    href: "/peer-network",
+    icon: <MessageCircle size={19} />,
+    badge: "Soon",
+    implemented: false,
+  },
+  {
+    label: "My Wallet",
+    href: "/wallet",
+    icon: <Wallet size={19} />,
+    badge: "Soon",
+    badgeType: "wallet",
+    implemented: false,
+  },
 ];
 
-export const Sidebar = () => {
-  const user  = useAppSelector((state) => state.auth.user)
-  const dispatch = useAppDispatch()
-  const [failedAvatarUrl, setFailedAvatarUrl] = useState<string | null>(null)
-  const avatarUrl = user?.avatarUrl?.trim() ?? ""
-  const showAvatar = Boolean(avatarUrl) && failedAvatarUrl !== avatarUrl
+export const Sidebar = ({ onOpenPostModal }: SidebarProps) => {
+  const user = useAppSelector((state) => state.auth.user);
+  const dispatch = useAppDispatch();
+  const { pathname } = useLocation();
+  const [failedAvatarUrl, setFailedAvatarUrl] = useState<string | null>(null);
+  const avatarUrl = user?.avatarUrl?.trim() ?? "";
+  const showAvatar = Boolean(avatarUrl) && failedAvatarUrl !== avatarUrl;
+
   return (
     <aside className="fixed top-0 left-0 z-50 hidden h-screen w-[275px] flex-col border-r border-slate-200 bg-white md:flex">
       {/* Brand & Logo */}
@@ -65,38 +107,50 @@ export const Sidebar = () => {
 
           <ul className="flex flex-col gap-1.5">
             {MENU_ITEMS.map((item) => {
+              const isActive = item.implemented && pathname === item.href;
               const badgeStyle =
                 item.badgeType === "live"
-                  ? "animate-pulse bg-rose-50 text-rose-600"
+                  ? "bg-rose-50 text-rose-600"
                   : item.badgeType === "wallet"
                     ? "bg-amber-500/15 text-amber-600"
                     : "bg-indigo-50 text-indigo-600";
 
+              const itemClassName = `relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm whitespace-nowrap transition ${
+                isActive
+                  ? "border border-indigo-200 bg-indigo-50 font-bold text-indigo-600"
+                  : item.implemented
+                    ? "font-medium text-slate-600 hover:translate-x-0.5 hover:bg-slate-100 hover:text-slate-900"
+                    : "cursor-not-allowed font-medium text-slate-400 opacity-75"
+              }`;
+
+              const content = (
+                <>
+                  {isActive && (
+                    <span className="absolute top-1/2 -left-3.5 h-5 w-1 -translate-y-1/2 rounded-r bg-indigo-600" />
+                  )}
+                  <span className="flex w-6 shrink-0 items-center justify-center">{item.icon}</span>
+                  <span>{item.label}</span>
+                  {item.badge && (
+                    <span
+                      className={`ml-auto rounded-full px-2 py-0.5 text-[11px] font-bold ${badgeStyle}`}
+                    >
+                      {item.badge}
+                    </span>
+                  )}
+                </>
+              );
+
               return (
                 <li key={item.label}>
-                  <a
-                    href={item.href}
-                    className={`relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm whitespace-nowrap transition ${
-                      item.active
-                        ? "border border-indigo-200 bg-indigo-50 font-bold text-indigo-600"
-                        : "font-medium text-slate-600 hover:translate-x-0.5 hover:bg-slate-100 hover:text-slate-900"
-                    }`}
-                  >
-                    {item.active && (
-                      <span className="absolute top-1/2 -left-3.5 h-5 w-1 -translate-y-1/2 rounded-r bg-indigo-600" />
-                    )}
-                    <span className="flex w-6 shrink-0 items-center justify-center">
-                      {item.icon}
+                  {item.implemented ? (
+                    <Link to={item.href} className={itemClassName}>
+                      {content}
+                    </Link>
+                  ) : (
+                    <span className={itemClassName} title="Coming soon">
+                      {content}
                     </span>
-                    <span>{item.label}</span>
-                    {item.badge && (
-                      <span
-                        className={`ml-auto rounded-full px-2 py-0.5 text-[11px] font-bold ${badgeStyle}`}
-                      >
-                        {item.badge}
-                      </span>
-                    )}
-                  </a>
+                  )}
                 </li>
               );
             })}
@@ -107,6 +161,7 @@ export const Sidebar = () => {
         <div className="px-1.5">
           <button
             type="button"
+            onClick={onOpenPostModal}
             className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-gradient-to-br from-indigo-500 to-indigo-600 px-4 py-3 text-sm font-semibold text-white shadow-md shadow-indigo-500/30 transition hover:-translate-y-0.5 hover:from-indigo-600 hover:to-indigo-700"
           >
             <PlusCircle size={18} />
@@ -134,9 +189,7 @@ export const Sidebar = () => {
         </div>
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate text-sm font-bold text-slate-900">
-            {user?.fullName}
-          </span>
+          <span className="truncate text-sm font-bold text-slate-900">{user?.fullName}</span>
           <Link
             to={ROUTES.USER_PROFILE}
             className="inline-flex items-center gap-0.5 text-xs font-semibold text-indigo-600 hover:underline"
@@ -149,7 +202,7 @@ export const Sidebar = () => {
         <button
           type="button"
           title="Sign Out"
-          onClick={()=>dispatch(logoutUser())}
+          onClick={() => dispatch(logoutUser())}
           className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-slate-400 transition hover:bg-rose-50 hover:text-rose-500"
         >
           <LogOut size={17} />

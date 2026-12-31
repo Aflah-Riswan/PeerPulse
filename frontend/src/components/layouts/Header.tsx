@@ -1,4 +1,3 @@
-
 import {
   Bell,
   Check,
@@ -7,15 +6,28 @@ import {
   Moon,
   Search,
 } from "lucide-react";
+import { useLocation } from "react-router-dom";
+import { ROUTES } from "../../constants/routes.constants";
+
+const PAGE_TITLES: Record<string, string> = {
+  [ROUTES.HOME]: "Overview",
+  [ROUTES.SKILL_EXCHANGE]: "Skill Exchange",
+  [ROUTES.MY_LEARNINGS]: "My Learnings",
+  [ROUTES.MY_TEACHINGS]: "My Teachings",
+  [ROUTES.USER_PROFILE]: "Profile",
+};
 
 export const Header = () => {
+  const { pathname } = useLocation();
+  const pageTitle = PAGE_TITLES[pathname] ?? "Overview";
+
   return (
     <header className="sticky top-0 z-30 flex h-[70px] items-center justify-between gap-4 border-b border-slate-200 bg-white/85 px-4 backdrop-blur-md md:px-8">
       {/* Left: Breadcrumbs */}
       <nav className="flex items-center gap-2 text-sm font-medium text-slate-400">
         <span className="font-semibold text-slate-600">Home</span>
         <ChevronRight size={14} />
-        <span className="font-bold text-slate-900">Overview</span>
+        <span className="font-bold text-slate-900">{pageTitle}</span>
       </nav>
 
       {/* Center: Global Search Bar */}
