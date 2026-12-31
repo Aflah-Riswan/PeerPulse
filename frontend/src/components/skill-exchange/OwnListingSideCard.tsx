@@ -88,19 +88,28 @@ export const OwnListingSideCard = ({
     >
       <div className="flex flex-col gap-4 p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5">
-            {(["all", "open", "closed"] as const).map((status) => (
+          <div className="flex flex-wrap items-center gap-1.5">
+            {(
+              [
+                { value: "all", label: "All" },
+                { value: "open", label: "Open" },
+                { value: "closed", label: "Paused" },
+                ...(listingType === "learn"
+                  ? [{ value: "matched" as const, label: "Matched" }]
+                  : []),
+              ] as Array<{ value: SkillListingStatus | "all"; label: string }>
+            ).map((chip) => (
               <button
-                key={status}
+                key={chip.value}
                 type="button"
-                onClick={() => onStatusFilterChange(status)}
-                className={`cursor-pointer rounded-lg px-2.5 py-1 text-[11px] font-bold capitalize transition ${
-                  statusFilter === status
+                onClick={() => onStatusFilterChange(chip.value)}
+                className={`cursor-pointer rounded-lg px-2.5 py-1 text-[11px] font-bold transition ${
+                  statusFilter === chip.value
                     ? "bg-indigo-600 text-white"
                     : "bg-slate-100 text-slate-600 hover:bg-slate-200"
                 }`}
               >
-                {status === "all" ? "Active & Paused" : status === "closed" ? "Paused" : "Open"}
+                {chip.label}
               </button>
             ))}
           </div>
@@ -151,10 +160,7 @@ export const OwnListingSideCard = ({
           <div className="flex flex-col gap-3">
             {listings.map((item) => {
               const isBusy = busyId === item.id;
-              const isLocked =
-                item.status === "matched" ||
-                item.status === "completed" ||
-                item.status === "taken_down";
+              const isLocked = item.status === "completed" || item.status === "taken_down";
               const isConfirming = confirmDeleteId === item.id;
 
               return (
@@ -239,7 +245,13 @@ export const OwnListingSideCard = ({
                         ) : (
                           <Play size={12} />
                         )}
-                        <span>{item.status === "open" ? "Pause" : "Resume"}</span>
+                        <span>
+                          {item.status === "open"
+                            ? "Pause"
+                            : item.status === "matched"
+                              ? "Reactivate"
+                              : "Resume"}
+                        </span>
                       </button>
 
                       <button

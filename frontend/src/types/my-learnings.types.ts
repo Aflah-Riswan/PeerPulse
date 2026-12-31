@@ -64,6 +64,7 @@ export interface BaseSessionItem {
 
 export interface LearningSessionItem extends BaseSessionItem {
   mentor: SkillListingCreatorInfo;
+  listingStatus?: SkillListingStatus | null;
 }
 
 export interface MyLearningSummary {
