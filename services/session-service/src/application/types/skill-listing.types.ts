@@ -4,6 +4,7 @@ import type {
   SkillListingStatus,
   SkillListingType
 } from "../../domain/types/session-domain.types.js";
+import type { PaginationMeta } from "./base-repository.types.js";
 
 export interface CreateSkillListingBody {
   topic: string;
@@ -62,4 +63,28 @@ export interface SkillListingDetails {
   createdAt: Date;
   updatedAt: Date;
   creator: SkillListingCreatorInfo;
+}
+
+export type ListingSortOption = "recent" | "oldest" | "highest_price" | "lowest_price";
+
+export interface GetSkillListingsInput {
+  type?: SkillListingType;
+  category?: string;
+  level?: SkillLevel;
+  pricingType?: PricingType;
+  search?: string;
+  page: number;
+  limit: number;
+  sortBy: ListingSortOption;
+}
+
+export interface SkillListingTabCounts {
+  learnCount: number;
+  teachCount: number;
+}
+
+export interface SkillListingListResult {
+  items: SkillListingDetails[];
+  pagination: PaginationMeta;
+  counts: SkillListingTabCounts;
 }

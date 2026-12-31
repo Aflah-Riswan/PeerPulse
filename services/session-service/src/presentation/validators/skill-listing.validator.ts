@@ -110,3 +110,43 @@ export const createLearningRequestSchema =
 
 export const createTeachingRequestSchema =
   baseSkillListingSchema.superRefine(validateSkillListingRules);
+
+const optionalFilterOption = <T extends string>(allowedValues: readonly T[]) =>
+  z
+    .string()
+    .trim()
+    .optional()
+    .refine(
+      (value) =>
+        value === undefined ||
+        value === "" ||
+        value === "all" ||
+        allowedValues.includes(value as T),
+      { message: `Must be one of: ${allowedValues.join(", ")}` }
+    )
+    .transform((value): T | undefined => (!value || value === "all" ? undefined : (value as T)));
+
+export const listingIdParamSchema = z.object({
+  id: z.string().uuid("Invalid listing ID format")
+});
+
+export const getSkillListingsQuerySchema = z.object({
+  type: optionalFilterOption(["learn", "teach"] as const),
+  category: z
+    .string()
+    .trim()
+    .max(80)
+    .optional()
+    .transform((value) => (!value || value.toLowerCase() === "all" ? undefined : value)),
+  level: optionalFilterOption(["beginner", "intermediate", "advanced"] as const),
+  pricingType: optionalFilterOption(["free", "paid"] as const),
+  search: z
+    .string()
+    .trim()
+    .max(100)
+    .optional()
+    .transform((value) => value || undefined),
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(50).default(12),
+  sortBy: z.enum(["recent", "oldest", "highest_price", "lowest_price"]).default("recent")
+});
