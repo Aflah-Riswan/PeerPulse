@@ -1,5 +1,5 @@
-
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { PostListingModal } from "../skill-exchange/PostListingModal";
 import { Header } from "./Header";
 import { Sidebar } from "./Sidebar";
 
@@ -8,9 +8,11 @@ interface AppLayoutProps {
 }
 
 export const AppLayout = ({ children }: AppLayoutProps) => {
+  const [isPostModalOpen, setIsPostModalOpen] = useState(false);
+
   return (
     <div className="flex min-h-screen w-full bg-slate-50 text-slate-900">
-      <Sidebar />
+      <Sidebar onOpenPostModal={() => setIsPostModalOpen(true)} />
 
       <div className="flex min-w-0 flex-1 flex-col md:ml-[275px]">
         <Header />
@@ -19,6 +21,8 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
           {children}
         </main>
       </div>
+
+      {isPostModalOpen && <PostListingModal onClose={() => setIsPostModalOpen(false)} />}
     </div>
   );
 };
