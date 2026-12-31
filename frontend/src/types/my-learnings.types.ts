@@ -170,3 +170,30 @@ export interface ReactivateSessionResult {
   session: SessionProposalDetails;
   listingStatus?: SkillListingStatus | null;
 }
+
+export interface CompleteSessionPayload {
+  sessionNotes?: string;
+  recordingUrl?: string;
+}
+
+export interface UpdateSessionNotesPayload {
+  sessionNotes: string;
+}
+
+export interface SubmitSessionReviewPayload {
+  rating: number;
+  compliments?: string[];
+  comment?: string;
+}
+
+export interface SubmittedReviewDetails {
+  id: string;
+  sessionId: string;
+  mentorId: string;
+  studentId: string;
+  topic: string;
+  rating: number;
+  compliments: string[];
+  comment: string;
+  createdAt: string;
+}
