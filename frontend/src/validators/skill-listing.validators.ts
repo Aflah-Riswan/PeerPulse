@@ -22,8 +22,7 @@ export const createSkillListingFormSchema = z
       .string()
       .trim()
       .min(2, "Select a category")
-      .max(80, "Category must be at most 80 characters"),
-    skillName: z.string().trim().max(100, "Skill name must be at most 100 characters"),
+      .max(60, "Category must be at most 60 characters"),
     level: z.enum(["beginner", "intermediate", "advanced"]),
     description: z
       .string()

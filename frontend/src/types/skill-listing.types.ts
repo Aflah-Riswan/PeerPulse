@@ -68,7 +68,6 @@ export interface SkillListingsApiResponse extends ApiResponse<SkillListingItem[]
 export interface CreateSkillListingPayload {
   topic: string;
   category: string;
-  skillName: string;
   level: SkillLevel;
   description: string;
   pricingType: PricingType;

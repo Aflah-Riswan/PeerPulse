@@ -21,10 +21,10 @@ import { SkillListingDetailModal } from "../../components/skill-exchange/SkillLi
 import {
   LISTING_SORT_OPTIONS,
   PRICING_FILTER_OPTIONS,
-  SKILL_EXCHANGE_CATEGORIES,
   SKILL_LEVEL_OPTIONS,
 } from "../../constants/skill-exchange.constants";
 import { useDebounce } from "../../hooks/useDebounce";
+import { useSkillCategories } from "../../hooks/useSkillCategories";
 import { useSkillListings } from "../../hooks/useSkillListings";
 import type {
   ListingSortOption,
@@ -51,6 +51,7 @@ export const SkillExchangePage = () => {
   const [successNotice, setSuccessNotice] = useState<string | null>(null);
 
   const debouncedSearch = useDebounce(searchInput, 350);
+  const { categories: activeCategories } = useSkillCategories();
 
   const { listings, pagination, counts, isLoading, error, refetch } = useSkillListings({
     type: activeTab === "all" ? undefined : activeTab,
@@ -255,10 +256,10 @@ export const SkillExchangePage = () => {
               }}
               className="rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-medium text-slate-800 outline-none focus:border-indigo-500 focus:bg-white"
             >
-              <option value="all">All Categories / Circles</option>
-              {SKILL_EXCHANGE_CATEGORIES.map((item) => (
-                <option key={item} value={item}>
-                  {item}
+              <option value="all">All Categories</option>
+              {activeCategories.map((item) => (
+                <option key={item.id} value={item.name}>
+                  {item.name}
                 </option>
               ))}
             </select>
@@ -360,7 +361,7 @@ export const SkillExchangePage = () => {
         </div>
       ) : (
         <>
-          <section className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+          <section className="grid grid-cols-1 gap-6 lg:grid-cols-2">
             {listings.map((item) => (
               <SkillListingCard
                 key={item.id}

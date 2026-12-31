@@ -1,17 +1,19 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { AlertCircle, ArrowLeftRight, Loader2, Send, X } from "lucide-react";
+import { AlertCircle, ArrowLeftRight, Loader2, Plus, Send, X } from "lucide-react";
 import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import {
   DURATION_OPTIONS,
   EXCHANGE_LANGUAGE_OPTIONS,
   INR_PRESETS,
-  SKILL_EXCHANGE_CATEGORIES,
+  SKILL_CATEGORIES_UPDATED_EVENT,
   SKILL_EXCHANGE_CREATED_EVENT,
   SKILL_LEVEL_OPTIONS,
   TIME_OF_DAY_OPTIONS,
   URGENCY_OPTIONS,
 } from "../../constants/skill-exchange.constants";
+import { useSkillCategories } from "../../hooks/useSkillCategories";
+import { skillCategoryService } from "../../services/skill-category.service";
 import { skillListingService } from "../../services/skill-listing.service";
 import type { SkillListingItem, SkillListingType } from "../../types/skill-listing.types";
 import { getErrorMessage } from "../../utils/error.utils";
@@ -32,6 +34,10 @@ export const PostListingModal = ({
   onCreated,
 }: PostListingModalProps) => {
   const [serverError, setServerError] = useState<string | null>(null);
+  const [isCustomCategoryMode, setIsCustomCategoryMode] = useState(false);
+
+  const { categories, isLoading: isLoadingCategories } = useSkillCategories();
+  const showCustomInput = isCustomCategoryMode || (!isLoadingCategories && categories.length === 0);
 
   const {
     register,
@@ -44,8 +50,7 @@ export const PostListingModal = ({
     defaultValues: {
       listingType: initialType,
       topic: "",
-      category: SKILL_EXCHANGE_CATEGORIES[0],
-      skillName: "",
+      category: "",
       level: "intermediate",
       description: "",
       pricingType: "free",
@@ -71,27 +76,45 @@ export const PostListingModal = ({
   const labelClass = "mb-1.5 block text-xs font-bold text-slate-700";
   const errorClass = "mt-1 text-xs font-medium text-rose-600";
 
+  const handleToggleCustomCategory = () => {
+    setIsCustomCategoryMode((prev) => {
+      const next = !prev;
+      setValue("category", "", { shouldValidate: false });
+      return next;
+    });
+  };
+
   const onSubmit = async (formData: CreateSkillListingFormData) => {
     setServerError(null);
-    const payload = {
-      topic: formData.topic,
-      category: formData.category,
-      skillName: formData.skillName,
-      level: formData.level,
-      description: formData.description,
-      pricingType: formData.pricingType,
-      priceInr: formData.pricingType === "free" ? 0 : formData.priceInr,
-      urgency: formData.urgency,
-      preferredDate: formData.preferredDate,
-      deadlineDate: formData.deadlineDate,
-      timeOfDay: formData.timeOfDay,
-      targetTime: formData.targetTime,
-      durationMinutes: formData.durationMinutes,
-      preferredLanguage: formData.preferredLanguage,
-      secondaryLanguage: formData.secondaryLanguage,
-    };
 
     try {
+      let chosenCategory = formData.category.trim();
+      if (showCustomInput) {
+        const savedCategory = await skillCategoryService.createCategory({
+          name: chosenCategory,
+          description: "",
+        });
+        chosenCategory = savedCategory.name;
+        window.dispatchEvent(new CustomEvent(SKILL_CATEGORIES_UPDATED_EVENT));
+      }
+
+      const payload = {
+        topic: formData.topic,
+        category: chosenCategory,
+        level: formData.level,
+        description: formData.description,
+        pricingType: formData.pricingType,
+        priceInr: formData.pricingType === "free" ? 0 : formData.priceInr,
+        urgency: formData.urgency,
+        preferredDate: formData.preferredDate,
+        deadlineDate: formData.deadlineDate,
+        timeOfDay: formData.timeOfDay,
+        targetTime: formData.targetTime,
+        durationMinutes: formData.durationMinutes,
+        preferredLanguage: formData.preferredLanguage,
+        secondaryLanguage: formData.secondaryLanguage,
+      };
+
       const created =
         formData.listingType === "learn"
           ? await skillListingService.createLearningRequest(payload)
@@ -187,53 +210,96 @@ export const PostListingModal = ({
               </div>
             </div>
 
-            {/* Topic & Skill */}
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div>
-                <label htmlFor="listing-topic" className={labelClass}>
-                  Topic Title *
-                </label>
-                <input
-                  id="listing-topic"
-                  type="text"
-                  placeholder="e.g. Redis Distributed Caching"
-                  className={inputClass}
-                  {...register("topic")}
-                />
-                {errors.topic && <p className={errorClass}>{errors.topic.message}</p>}
-              </div>
-
-              <div>
-                <label htmlFor="listing-skill" className={labelClass}>
-                  Skill Name (Optional)
-                </label>
-                <input
-                  id="listing-skill"
-                  type="text"
-                  placeholder="Defaults to Topic Title if blank"
-                  className={inputClass}
-                  {...register("skillName")}
-                />
-                {errors.skillName && <p className={errorClass}>{errors.skillName.message}</p>}
-              </div>
+            {/* Topic */}
+            <div>
+              <label htmlFor="listing-topic" className={labelClass}>
+                Topic Title *
+              </label>
+              <input
+                id="listing-topic"
+                type="text"
+                placeholder="e.g. Redis Distributed Caching"
+                className={inputClass}
+                {...register("topic")}
+              />
+              {errors.topic && <p className={errorClass}>{errors.topic.message}</p>}
             </div>
 
-            {/* Category & Level & Urgency */}
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-              <div>
-                <label htmlFor="listing-category" className={labelClass}>
-                  Category / Circle *
+            {/* Dynamic Category (Admin-created list + User custom create fallback) */}
+            <div>
+              <div className="mb-1.5 flex items-center justify-between gap-2">
+                <label
+                  htmlFor={showCustomInput ? "listing-category-custom" : "listing-category-select"}
+                  className="text-xs font-bold text-slate-700"
+                >
+                  Category *
                 </label>
-                <select id="listing-category" className={inputClass} {...register("category")}>
-                  {SKILL_EXCHANGE_CATEGORIES.map((category) => (
-                    <option key={category} value={category}>
-                      {category}
-                    </option>
-                  ))}
-                </select>
-                {errors.category && <p className={errorClass}>{errors.category.message}</p>}
+                {categories.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={handleToggleCustomCategory}
+                    className="inline-flex cursor-pointer items-center gap-1 text-xs font-bold text-indigo-600 hover:underline"
+                  >
+                    {showCustomInput ? (
+                      <span>Choose existing category</span>
+                    ) : (
+                      <>
+                        <Plus size={13} />
+                        <span>Create new category</span>
+                      </>
+                    )}
+                  </button>
+                )}
               </div>
 
+              {showCustomInput ? (
+                <div>
+                  <input
+                    id="listing-category-custom"
+                    type="text"
+                    placeholder={
+                      categories.length === 0
+                        ? "No admin categories yet — enter a new category (e.g. React)"
+                        : "Enter new category name (e.g. GraphQL, Rust)"
+                    }
+                    className={inputClass}
+                    {...register("category")}
+                  />
+                  <p className="mt-1 text-[11px] text-slate-500">
+                    This new category will be saved so other learners can choose it too.
+                  </p>
+                </div>
+              ) : (
+                <select
+                  id="listing-category-select"
+                  className={inputClass}
+                  disabled={isLoadingCategories}
+                  {...register("category")}
+                  onChange={(event) => {
+                    if (event.target.value === "__create_new__") {
+                      setIsCustomCategoryMode(true);
+                      setValue("category", "", { shouldValidate: false });
+                      return;
+                    }
+                    setValue("category", event.target.value, { shouldValidate: true });
+                  }}
+                >
+                  <option value="">
+                    {isLoadingCategories ? "Loading categories..." : "-- Select a category --"}
+                  </option>
+                  {categories.map((category) => (
+                    <option key={category.id} value={category.name}>
+                      {category.name}
+                    </option>
+                  ))}
+                  <option value="__create_new__">+ Create new category...</option>
+                </select>
+              )}
+              {errors.category && <p className={errorClass}>{errors.category.message}</p>}
+            </div>
+
+            {/* Level & Urgency */}
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
                 <label htmlFor="listing-level" className={labelClass}>
                   Target Level *

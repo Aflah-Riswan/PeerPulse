@@ -17,7 +17,7 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
       <div className="flex min-w-0 flex-1 flex-col md:ml-[275px]">
         <Header />
 
-        <main className="mx-auto flex w-full max-w-[1440px] flex-col gap-7 p-5 md:p-8">
+        <main className="mx-auto flex w-full max-w-[1560px] flex-col gap-7 p-5 md:p-8">
           {children}
         </main>
       </div>
