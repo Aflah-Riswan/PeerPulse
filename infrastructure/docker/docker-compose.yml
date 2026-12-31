@@ -15,9 +15,11 @@ services:
       - PORT=8000
       - REDIS_URL=redis://redis:6379
       - USER_SERVICE_URL=http://user-service:5000
+      - SESSION_SERVICE_URL=http://session-service:5001
     depends_on:
       - redis
       - user-service
+      - session-service
     networks:
       - peerpulse-network
 
@@ -74,6 +76,32 @@ services:
     depends_on:
       rabbitmq:
         condition: service_healthy
+    networks:
+      - peerpulse-network
+
+  session-service:
+    build:
+      context: ../../services/session-service
+      dockerfile: Dockerfile
+    container_name: peerpulse-session-service
+    restart: unless-stopped
+    ports:
+      - "5001:5001"
+      - "50052:50052"
+    env_file:
+      - path: ../../services/session-service/.env
+        required: false
+    environment:
+      - NODE_ENV=development
+      - PORT=5001
+      - GRPC_PORT=50052
+      - DATABASE_URL=postgresql://peerpulse:peerpulse@postgres:5432/peerpulse_session_service?schema=public
+      - USER_SERVICE_GRPC_URL=user-service:50051
+    depends_on:
+      postgres:
+        condition: service_healthy
+      user-service:
+        condition: service_started
     networks:
       - peerpulse-network
 
