@@ -1,8 +1,14 @@
 import express, { type Express, type Request, type Response } from "express";
-import { skillCategoryController, skillListingController } from "./container/session.container.js";
+import {
+  myLearningsController,
+  skillCategoryController,
+  skillListingController
+} from "./container/session.container.js";
+import type { IMyLearningsController } from "./presentation/interfaces/my-learnings.controller.interface.js";
 import type { ISkillCategoryController } from "./presentation/interfaces/skill-category.controller.interface.js";
 import type { ISkillListingController } from "./presentation/interfaces/skill-listing.controller.interface.js";
 import { errorHandler } from "./presentation/middlewares/error.middleware.js";
+import { createMyLearningsRoutes } from "./presentation/routes/my-learnings.routes.js";
 import {
   createAdminSkillCategoryRoutes,
   createSkillCategoryRoutes
@@ -11,7 +17,8 @@ import { createSkillListingRoutes } from "./presentation/routes/skill-listing.ro
 
 export const createSessionApp = (
   listingController: ISkillListingController = skillListingController,
-  categoryController: ISkillCategoryController = skillCategoryController
+  categoryController: ISkillCategoryController = skillCategoryController,
+  learningsController: IMyLearningsController = myLearningsController
 ): Express => {
   const app = express();
 
@@ -27,6 +34,7 @@ export const createSessionApp = (
 
   app.use("/api/v1/sessions/listings", createSkillListingRoutes(listingController));
   app.use("/api/v1/sessions/categories", createSkillCategoryRoutes(categoryController));
+  app.use("/api/v1/sessions/my-learnings", createMyLearningsRoutes(learningsController));
   app.use("/api/v1/admin/sessions/categories", createAdminSkillCategoryRoutes(categoryController));
 
   app.use(errorHandler);
