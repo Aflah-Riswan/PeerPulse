@@ -15,9 +15,11 @@ services:
       - PORT=8000
       - REDIS_URL=redis://redis:6379
       - USER_SERVICE_URL=http://user-service:5000
+      - SESSION_SERVICE_URL=http://session-service:5001
     depends_on:
       - redis
       - user-service
+      - session-service
     networks:
       - peerpulse-network
 
