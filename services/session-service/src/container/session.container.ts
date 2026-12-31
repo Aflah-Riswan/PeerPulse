@@ -100,7 +100,8 @@ const getMyUpcomingClassesUseCase = new GetMyUpcomingClassesUseCase(
 const getMyPastSessionsUseCase = new GetMyPastSessionsUseCase(
   sessionRepository,
   reviewRepository,
-  userGrpcClient
+  userGrpcClient,
+  skillListingRepository
 );
 const getMyActiveRequestsUseCase = new GetMyActiveRequestsUseCase(
   skillListingRepository,
@@ -110,11 +111,13 @@ const updateMyRequestUseCase = new UpdateMyRequestUseCase(
   skillListingRepository,
   skillCategoryRepository,
   userGrpcClient,
-  skillListingSearchClient
+  skillListingSearchClient,
+  sessionRepository
 );
 const deleteMyRequestUseCase = new DeleteMyRequestUseCase(
   skillListingRepository,
-  skillListingSearchClient
+  skillListingSearchClient,
+  sessionRepository
 );
 const getMyFavoriteMentorsUseCase = new GetMyFavoriteMentorsUseCase(
   reviewRepository,
@@ -161,11 +164,13 @@ const updateMyTeachingOfferUseCase = new UpdateMyTeachingOfferUseCase(
   skillListingRepository,
   skillCategoryRepository,
   userGrpcClient,
-  skillListingSearchClient
+  skillListingSearchClient,
+  sessionRepository
 );
 const deleteMyTeachingOfferUseCase = new DeleteMyTeachingOfferUseCase(
   skillListingRepository,
-  skillListingSearchClient
+  skillListingSearchClient,
+  sessionRepository
 );
 const getMyTeachingAppreciationsUseCase = new GetMyTeachingAppreciationsUseCase(
   reviewRepository,
@@ -202,7 +207,11 @@ const acceptSessionProposalUseCase = new AcceptSessionProposalUseCase(
   skillListingSearchClient
 );
 const rejectSessionProposalUseCase = new RejectSessionProposalUseCase(sessionRepository);
-const cancelSessionUseCase = new CancelSessionUseCase(sessionRepository);
+const cancelSessionUseCase = new CancelSessionUseCase(
+  sessionRepository,
+  skillListingRepository,
+  skillListingSearchClient
+);
 
 export const sessionBookingController = new SessionBookingController(
   bookSessionUseCase,

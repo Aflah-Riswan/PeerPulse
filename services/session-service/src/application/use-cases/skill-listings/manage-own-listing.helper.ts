@@ -7,6 +7,7 @@ import type {
 import { AppError } from "../../../errors/app.error.js";
 import type { ISkillListingSearchGateway } from "../../interfaces/gateways/skill-listing-search.gateway.interface.js";
 import type { IUserDirectoryGateway } from "../../interfaces/gateways/user-directory.gateway.interface.js";
+import type { ISessionRepository } from "../../interfaces/repositories/session.repository.interface.js";
 import type { ISkillCategoryRepository } from "../../interfaces/repositories/skill-category.repository.interface.js";
 import type { ISkillListingRepository } from "../../interfaces/repositories/skill-listing.repository.interface.js";
 import { toSkillListingDetails } from "../../mappers/skill-listing.mapper.js";
@@ -20,7 +21,7 @@ import {
   syncListingToSearchSafe
 } from "./skill-listing-filter.helper.js";
 
-const LOCKED_STATUSES = new Set(["matched", "completed"]);
+const PERMANENT_LOCKED_STATUSES = new Set(["completed"]);
 const ISO_DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 
 const labelForType = (type: SkillListingType): string =>
@@ -31,7 +32,8 @@ export const getOwnedListing = async (
   userId: string,
   listingType: SkillListingType,
   actionName: "edit" | "delete",
-  skillListingRepository: ISkillListingRepository
+  skillListingRepository: ISkillListingRepository,
+  sessionRepository?: ISessionRepository
 ): Promise<SkillListingEntity> => {
   const existing = await skillListingRepository.findById(listingId);
   const label = labelForType(listingType);
@@ -45,8 +47,23 @@ export const getOwnedListing = async (
   if (existing.status === "taken_down") {
     throw new AppError(`This ${label} was taken down by moderation and cannot be changed`, 403);
   }
-  if (LOCKED_STATUSES.has(existing.status)) {
-    throw new AppError(`Cannot ${actionName} a ${label} that is already matched or completed`, 400);
+  if (PERMANENT_LOCKED_STATUSES.has(existing.status)) {
+    throw new AppError(`Cannot ${actionName} a ${label} that is already completed`, 400);
+  }
+  if (existing.status === "matched") {
+    const hasActiveSession = sessionRepository
+      ? await sessionRepository.exists({
+          listingId: existing.id,
+          status: { in: ["scheduled", "live"] }
+        })
+      : true;
+
+    if (hasActiveSession) {
+      throw new AppError(
+        `Cannot ${actionName} a ${label} while a scheduled or live session is active`,
+        400
+      );
+    }
   }
 
   return existing;
@@ -64,7 +81,7 @@ export const getOwnListingsByType = async (
   const filter: Prisma.SkillListingWhereInput = {
     userId,
     type: listingType,
-    status: status ?? { in: ["open", "closed"] }
+    status: status ?? { in: ["open", "closed", "matched"] }
   };
 
   const result = await skillListingRepository.findPaginated(filter, page, limit, {
@@ -81,10 +98,18 @@ export const updateOwnListingByType = async (
   skillListingRepository: ISkillListingRepository,
   skillCategoryRepository: ISkillCategoryRepository,
   userDirectoryGateway: IUserDirectoryGateway,
-  skillListingSearchGateway?: ISkillListingSearchGateway
+  skillListingSearchGateway?: ISkillListingSearchGateway,
+  sessionRepository?: ISessionRepository
 ): Promise<SkillListingDetails> => {
   const [existing, creator] = await Promise.all([
-    getOwnedListing(input.listingId, input.userId, listingType, "edit", skillListingRepository),
+    getOwnedListing(
+      input.listingId,
+      input.userId,
+      listingType,
+      "edit",
+      skillListingRepository,
+      sessionRepository
+    ),
     userDirectoryGateway.getUserById(input.userId)
   ]);
 
@@ -162,14 +187,16 @@ export const deleteOwnListingByType = async (
   listingId: string,
   userId: string,
   skillListingRepository: ISkillListingRepository,
-  skillListingSearchGateway?: ISkillListingSearchGateway
+  skillListingSearchGateway?: ISkillListingSearchGateway,
+  sessionRepository?: ISessionRepository
 ): Promise<{ id: string }> => {
   const existing = await getOwnedListing(
     listingId,
     userId,
     listingType,
     "delete",
-    skillListingRepository
+    skillListingRepository,
+    sessionRepository
   );
 
   const deleted = await skillListingRepository.deleteById(existing.id);

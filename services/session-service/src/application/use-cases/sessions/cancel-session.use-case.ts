@@ -1,14 +1,21 @@
 import { AppError } from "../../../errors/app.error.js";
+import type { ISkillListingSearchGateway } from "../../interfaces/gateways/skill-listing-search.gateway.interface.js";
 import type { ISessionRepository } from "../../interfaces/repositories/session.repository.interface.js";
+import type { ISkillListingRepository } from "../../interfaces/repositories/skill-listing.repository.interface.js";
 import type { ICancelSessionUseCase } from "../../interfaces/use-cases/cancel-session.use-case.interface.js";
 import { toSessionProposalDetails } from "../../mappers/session-booking.mapper.js";
 import type {
   CancelSessionInput,
   SessionProposalDetails
 } from "../../types/session-booking.types.js";
+import { syncListingToSearchSafe } from "../skill-listings/skill-listing-filter.helper.js";
 
 export class CancelSessionUseCase implements ICancelSessionUseCase {
-  constructor(private readonly sessionRepository: ISessionRepository) {}
+  constructor(
+    private readonly sessionRepository: ISessionRepository,
+    private readonly skillListingRepository?: ISkillListingRepository,
+    private readonly skillListingSearchGateway?: ISkillListingSearchGateway
+  ) {}
 
   async execute(input: CancelSessionInput): Promise<SessionProposalDetails> {
     const existing = await this.sessionRepository.findById(input.sessionId);
@@ -38,6 +45,26 @@ export class CancelSessionUseCase implements ICancelSessionUseCase {
 
     if (!updated) {
       throw new AppError("Session not found", 404);
+    }
+
+    if (existing.status === "scheduled" && existing.listingId && this.skillListingRepository) {
+      const listing = await this.skillListingRepository.findById(existing.listingId);
+      if (listing && listing.type === "learn" && listing.status === "matched") {
+        const hasOtherActiveSession = await this.sessionRepository.exists({
+          listingId: listing.id,
+          id: { not: existing.id },
+          status: { in: ["scheduled", "live"] }
+        });
+
+        if (!hasOtherActiveSession) {
+          const paused = await this.skillListingRepository.updateById(listing.id, {
+            status: "closed"
+          });
+          if (paused) {
+            await syncListingToSearchSafe(paused, this.skillListingSearchGateway);
+          }
+        }
+      }
     }
 
     return toSessionProposalDetails(updated);
