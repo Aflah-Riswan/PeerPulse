@@ -6,11 +6,14 @@ import {
   acceptSessionSchema,
   bookSessionSchema,
   cancelSessionSchema,
+  completeSessionSchema,
   offerTeachSchema,
   proposalListingIdParamSchema,
   reactivateSessionSchema,
   rejectSessionSchema,
-  sessionIdParamSchema
+  sessionIdParamSchema,
+  submitSessionReviewSchema,
+  updateSessionNotesSchema
 } from "../validators/session-booking.validator.js";
 
 export const createListingProposalRoutes = (controller: ISessionBookingController): Router => {
@@ -68,6 +71,30 @@ export const createSessionActionRoutes = (controller: ISessionBookingController)
     validateParams(sessionIdParamSchema),
     validateBody(reactivateSessionSchema),
     controller.reactivateSession
+  );
+
+  router.patch(
+    "/:id/complete",
+    authenticateGatewayUser,
+    validateParams(sessionIdParamSchema),
+    validateBody(completeSessionSchema),
+    controller.completeSession
+  );
+
+  router.patch(
+    "/:id/notes",
+    authenticateGatewayUser,
+    validateParams(sessionIdParamSchema),
+    validateBody(updateSessionNotesSchema),
+    controller.updateSessionNotes
+  );
+
+  router.post(
+    "/:id/review",
+    authenticateGatewayUser,
+    validateParams(sessionIdParamSchema),
+    validateBody(submitSessionReviewSchema),
+    controller.submitReview
   );
 
   return router;

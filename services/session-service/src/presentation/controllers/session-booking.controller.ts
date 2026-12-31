@@ -2,14 +2,20 @@ import type { NextFunction, Request, Response } from "express";
 import type { IAcceptSessionProposalUseCase } from "../../application/interfaces/use-cases/accept-session-proposal.use-case.interface.js";
 import type { IBookSessionUseCase } from "../../application/interfaces/use-cases/book-session.use-case.interface.js";
 import type { ICancelSessionUseCase } from "../../application/interfaces/use-cases/cancel-session.use-case.interface.js";
+import type { ICompleteSessionUseCase } from "../../application/interfaces/use-cases/complete-session.use-case.interface.js";
 import type { IOfferToTeachUseCase } from "../../application/interfaces/use-cases/offer-to-teach.use-case.interface.js";
 import type { IReactivateCancelledSessionUseCase } from "../../application/interfaces/use-cases/reactivate-cancelled-session.use-case.interface.js";
 import type { IRejectSessionProposalUseCase } from "../../application/interfaces/use-cases/reject-session-proposal.use-case.interface.js";
+import type { ISubmitSessionReviewUseCase } from "../../application/interfaces/use-cases/submit-session-review.use-case.interface.js";
+import type { IUpdateSessionNotesUseCase } from "../../application/interfaces/use-cases/update-session-notes.use-case.interface.js";
 import type {
   AcceptSessionBody,
   BookSessionBody,
+  CompleteSessionBody,
   OfferTeachBody,
-  ReactivateSessionBody
+  ReactivateSessionBody,
+  SubmitSessionReviewBody,
+  UpdateSessionNotesBody
 } from "../../application/types/session-booking.types.js";
 import { AppError } from "../../errors/app.error.js";
 import type { ISessionBookingController } from "../interfaces/session-booking.controller.interface.js";
@@ -21,7 +27,10 @@ export class SessionBookingController implements ISessionBookingController {
     private readonly acceptSessionProposalUseCase: IAcceptSessionProposalUseCase,
     private readonly rejectSessionProposalUseCase: IRejectSessionProposalUseCase,
     private readonly cancelSessionUseCase: ICancelSessionUseCase,
-    private readonly reactivateCancelledSessionUseCase: IReactivateCancelledSessionUseCase
+    private readonly reactivateCancelledSessionUseCase: IReactivateCancelledSessionUseCase,
+    private readonly completeSessionUseCase: ICompleteSessionUseCase,
+    private readonly updateSessionNotesUseCase: IUpdateSessionNotesUseCase,
+    private readonly submitSessionReviewUseCase: ISubmitSessionReviewUseCase
   ) {}
 
   private getUserId(req: Request): string {
@@ -149,6 +158,66 @@ export class SessionBookingController implements ISessionBookingController {
             ? "Learning request reactivated and cleared from past sessions"
             : "Session reactivated and moved back to active sessions",
         data: result
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  completeSession = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const { id } = req.validatedParams as { id: string };
+      const body = req.body as CompleteSessionBody;
+      const updated = await this.completeSessionUseCase.execute({
+        ...body,
+        sessionId: id,
+        userId: this.getUserId(req)
+      });
+
+      res.status(200).json({
+        success: true,
+        message: "Session marked as completed",
+        data: updated
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  updateSessionNotes = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const { id } = req.validatedParams as { id: string };
+      const body = req.body as UpdateSessionNotesBody;
+      const updated = await this.updateSessionNotesUseCase.execute({
+        ...body,
+        sessionId: id,
+        userId: this.getUserId(req)
+      });
+
+      res.status(200).json({
+        success: true,
+        message: "Session notes saved",
+        data: updated
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  submitReview = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const { id } = req.validatedParams as { id: string };
+      const body = req.body as SubmitSessionReviewBody;
+      const review = await this.submitSessionReviewUseCase.execute({
+        ...body,
+        sessionId: id,
+        studentId: this.getUserId(req)
+      });
+
+      res.status(201).json({
+        success: true,
+        message: "Review submitted successfully",
+        data: review
       });
     } catch (error) {
       next(error);

@@ -7,4 +7,7 @@ export interface ISessionBookingController {
   rejectSession(req: Request, res: Response, next: NextFunction): Promise<void>;
   cancelSession(req: Request, res: Response, next: NextFunction): Promise<void>;
   reactivateSession(req: Request, res: Response, next: NextFunction): Promise<void>;
+  completeSession(req: Request, res: Response, next: NextFunction): Promise<void>;
+  updateSessionNotes(req: Request, res: Response, next: NextFunction): Promise<void>;
+  submitReview(req: Request, res: Response, next: NextFunction): Promise<void>;
 }
