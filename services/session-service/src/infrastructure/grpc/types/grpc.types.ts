@@ -1,5 +1,8 @@
 import type { CallOptions, ChannelCredentials, Client, ServiceError } from "@grpc/grpc-js";
-import type { UserProfileSummary } from "../../../application/types/user-directory.types.js";
+import type {
+  UpdateUserSessionStatsParams,
+  UserProfileSummary
+} from "../../../application/types/user-directory.types.js";
 
 export type GrpcUnaryMethod<TReq, TRes> = (
   req: TReq,
@@ -10,6 +13,10 @@ export type GrpcUnaryMethod<TReq, TRes> = (
 export interface UserGrpcClientStub extends Client {
   GetUserById: GrpcUnaryMethod<{ userId: string }, { user: UserProfileSummary }>;
   GetUsersBatch: GrpcUnaryMethod<{ userIds: string[] }, { users: UserProfileSummary[] }>;
+  UpdateUserSessionStats: GrpcUnaryMethod<
+    UpdateUserSessionStatsParams,
+    { success: boolean; user: UserProfileSummary }
+  >;
 }
 
 export interface LoadedUserClientProto {

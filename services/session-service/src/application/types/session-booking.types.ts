@@ -104,3 +104,45 @@ export interface ReactivateSessionResult {
   session: SessionProposalDetails;
   listingStatus?: SkillListingStatus | null;
 }
+
+export interface CompleteSessionBody {
+  sessionNotes?: string;
+  recordingUrl?: string;
+}
+
+export interface CompleteSessionInput extends CompleteSessionBody {
+  sessionId: string;
+  userId: string;
+}
+
+export interface UpdateSessionNotesBody {
+  sessionNotes: string;
+}
+
+export interface UpdateSessionNotesInput extends UpdateSessionNotesBody {
+  sessionId: string;
+  userId: string;
+}
+
+export interface SubmitSessionReviewBody {
+  rating: number;
+  compliments?: string[];
+  comment?: string;
+}
+
+export interface SubmitSessionReviewInput extends SubmitSessionReviewBody {
+  sessionId: string;
+  studentId: string;
+}
+
+export interface SessionReviewDetails {
+  id: string;
+  sessionId: string;
+  mentorId: string;
+  studentId: string;
+  topic: string;
+  rating: number;
+  compliments: string[];
+  comment: string;
+  createdAt: Date;
+}

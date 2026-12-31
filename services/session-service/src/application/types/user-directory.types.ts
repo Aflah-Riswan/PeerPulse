@@ -16,3 +16,10 @@ export interface UserProfileSummary {
   moderationStatus: string;
   strikesCount: number;
 }
+
+export interface UpdateUserSessionStatsParams {
+  userId: string;
+  incrementSessionsCompleted: boolean;
+  rating?: number;
+  reputationDelta?: number;
+}

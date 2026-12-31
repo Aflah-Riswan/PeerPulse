@@ -13,9 +13,12 @@ import { UpdateMyRequestUseCase } from "../application/use-cases/learnings/updat
 import { AcceptSessionProposalUseCase } from "../application/use-cases/sessions/accept-session-proposal.use-case.js";
 import { BookSessionUseCase } from "../application/use-cases/sessions/book-session.use-case.js";
 import { CancelSessionUseCase } from "../application/use-cases/sessions/cancel-session.use-case.js";
+import { CompleteSessionUseCase } from "../application/use-cases/sessions/complete-session.use-case.js";
 import { OfferToTeachUseCase } from "../application/use-cases/sessions/offer-to-teach.use-case.js";
 import { ReactivateCancelledSessionUseCase } from "../application/use-cases/sessions/reactivate-cancelled-session.use-case.js";
 import { RejectSessionProposalUseCase } from "../application/use-cases/sessions/reject-session-proposal.use-case.js";
+import { SubmitSessionReviewUseCase } from "../application/use-cases/sessions/submit-session-review.use-case.js";
+import { UpdateSessionNotesUseCase } from "../application/use-cases/sessions/update-session-notes.use-case.js";
 import { CreateLearningRequestUseCase } from "../application/use-cases/skill-listings/create-learning-request.use-case.js";
 import { CreateTeachingRequestUseCase } from "../application/use-cases/skill-listings/create-teaching-request.use-case.js";
 import { GetSkillListingByIdUseCase } from "../application/use-cases/skill-listings/get-skill-listing-by-id.use-case.js";
@@ -221,6 +224,20 @@ const reactivateCancelledSessionUseCase = new ReactivateCancelledSessionUseCase(
   { run: runInTransaction },
   skillListingSearchClient
 );
+const completeSessionUseCase = new CompleteSessionUseCase(
+  sessionRepository,
+  skillListingRepository,
+  userGrpcClient,
+  { run: runInTransaction },
+  skillListingSearchClient
+);
+const updateSessionNotesUseCase = new UpdateSessionNotesUseCase(sessionRepository);
+const submitSessionReviewUseCase = new SubmitSessionReviewUseCase(
+  sessionRepository,
+  reviewRepository,
+  userGrpcClient,
+  { run: runInTransaction }
+);
 
 export const sessionBookingController = new SessionBookingController(
   bookSessionUseCase,
@@ -228,5 +245,8 @@ export const sessionBookingController = new SessionBookingController(
   acceptSessionProposalUseCase,
   rejectSessionProposalUseCase,
   cancelSessionUseCase,
-  reactivateCancelledSessionUseCase
+  reactivateCancelledSessionUseCase,
+  completeSessionUseCase,
+  updateSessionNotesUseCase,
+  submitSessionReviewUseCase
 );
