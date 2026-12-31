@@ -1,43 +1,120 @@
 import {
+  AlertCircle,
   ArrowRight,
   BellRing,
   CalendarCheck,
   CheckCircle2,
   GraduationCap,
-  Heart,
   History,
   Hourglass,
-  Lock,
-  Plus,
+  Loader2,
   PlusCircle,
   Presentation,
+  RefreshCw,
   Star,
+  Wallet,
 } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { ComingSoonCard } from "../../components/common/ComingSoonCard";
-import { DashboardCard } from "../../components/common/DashboardCard";
-import { StatPlaceholderCard } from "../../components/common/StatPlaceholderCard";
+import { PaginationControls } from "../../components/common/PaginationControls";
+import { SessionStatCard } from "../../components/common/SessionStatCard";
 import { AppLayout } from "../../components/layouts/AppLayout";
+import { SessionCard } from "../../components/sessions/SessionCard";
+import { SessionNotesModal } from "../../components/sessions/SessionNotesModal";
+import { OwnListingSideCard } from "../../components/skill-exchange/OwnListingSideCard";
 import { PostListingModal } from "../../components/skill-exchange/PostListingModal";
+import { ProMentorTrackerCard } from "../../components/teachings/ProMentorTrackerCard";
+import { RecentAppreciationsCard } from "../../components/teachings/RecentAppreciationsCard";
 import { ROUTES } from "../../constants/routes.constants";
-import type { SkillListingItem } from "../../types/skill-listing.types";
+import { useMyTeachings, type TeachingsTab } from "../../hooks/useMyTeachings";
+import { useSkillCategories } from "../../hooks/useSkillCategories";
+import type { TeachingSessionItem } from "../../types/my-teachings.types";
+import type { SkillListingItem, SkillListingStatus } from "../../types/skill-listing.types";
+import { formatCurrency } from "../../utils/format.utils";
 
-type TeachingsTab = "upcoming" | "requests" | "past";
+type ModalState =
+  | { mode: "create" }
+  | { mode: "edit"; listing: SkillListingItem }
+  | null;
 
 export const MyTeachingsPage = () => {
   const [activeTab, setActiveTab] = useState<TeachingsTab>("upcoming");
-  const [topicFilter, setTopicFilter] = useState("all");
-  const [isPostModalOpen, setIsPostModalOpen] = useState(false);
-  const [postedNotice, setPostedNotice] = useState<string | null>(null);
+  const [categoryFilter, setCategoryFilter] = useState("all");
+  const [sessionPage, setSessionPage] = useState(1);
+  const [offerPage, setOfferPage] = useState(1);
+  const [offerStatus, setOfferStatus] = useState<SkillListingStatus | "all">("all");
+  const [appreciationsPage, setAppreciationsPage] = useState(1);
+
+  const [modalState, setModalState] = useState<ModalState>(null);
+  const [selectedSession, setSelectedSession] = useState<TeachingSessionItem | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const { categories: activeCategories } = useSkillCategories();
+  const {
+    summary,
+    isSummaryLoading,
+    sessions,
+    sessionsPagination,
+    isSessionsLoading,
+    sessionsError,
+    offers,
+    offersPagination,
+    isOffersLoading,
+    offersError,
+    appreciations,
+    appreciationsPagination,
+    isAppreciationsLoading,
+    appreciationsError,
+    busyOfferId,
+    actionError,
+    clearActionError,
+    toggleOfferStatus,
+    deleteOffer,
+    refetchAll,
+  } = useMyTeachings({
+    tab: activeTab,
+    category: categoryFilter,
+    sessionPage,
+    offerPage,
+    offerStatus,
+    appreciationsPage,
+  });
 
   const handleCreated = (listing: SkillListingItem) => {
-    setPostedNotice(
+    setNotice(
       listing.type === "teach"
         ? `Teaching offer "${listing.topic}" posted to Skill Exchange.`
         : `Learning request "${listing.topic}" posted to Skill Exchange.`,
     );
   };
+
+  const handleUpdated = (listing: SkillListingItem) => {
+    setNotice(`Teaching offer "${listing.topic}" updated.`);
+  };
+
+  const handleToggleOfferStatus = async (listing: SkillListingItem) => {
+    await toggleOfferStatus(listing);
+    setNotice(
+      listing.status === "open"
+        ? `Teaching offer "${listing.topic}" paused.`
+        : `Teaching offer "${listing.topic}" reopened.`,
+    );
+  };
+
+  const handleDeleteOffer = async (offerId: string) => {
+    await deleteOffer(offerId);
+    setNotice("Teaching offer deleted.");
+  };
+
+  const freeCount = summary?.freeSessionsTaughtCount ?? 0;
+  const freeTarget = summary?.freeSessionTarget ?? 3;
+  const proProgress =
+    freeTarget > 0 ? Math.min(100, Math.round((freeCount / freeTarget) * 100)) : 0;
+  const remainingFree = Math.max(0, freeTarget - freeCount);
+
+  const averageRating = summary?.averageRating ?? 0;
+  const totalReviews = summary?.totalReviewsCount ?? 0;
+  const pendingCount = summary?.pendingRequestsCount ?? 0;
 
   return (
     <AppLayout>
@@ -52,7 +129,7 @@ export const MyTeachingsPage = () => {
               My Teaching Hub
             </h1>
             <p className="mt-1 max-w-2xl text-sm text-slate-600">
-              Manage your 1-on-1 teaching schedule, student booking requests, teaching offers, and
+              Manage your 1-on-1 teaching schedule, incoming student requests, published offers, and
               student feedback.
             </p>
           </div>
@@ -60,7 +137,7 @@ export const MyTeachingsPage = () => {
 
         <button
           type="button"
-          onClick={() => setIsPostModalOpen(true)}
+          onClick={() => setModalState({ mode: "create" })}
           className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white shadow-md shadow-indigo-500/25 transition hover:-translate-y-0.5 hover:bg-indigo-700"
         >
           <PlusCircle size={18} />
@@ -68,55 +145,129 @@ export const MyTeachingsPage = () => {
         </button>
       </section>
 
-      {postedNotice && (
+      {notice && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800">
           <div className="flex items-center gap-2">
             <CheckCircle2 size={18} className="shrink-0 text-emerald-600" />
-            <span>{postedNotice}</span>
+            <span>{notice}</span>
           </div>
-          <Link
-            to={ROUTES.SKILL_EXCHANGE}
-            className="inline-flex items-center gap-1 text-xs font-bold text-indigo-700 hover:underline"
-          >
-            <span>View in Skill Exchange</span>
-            <ArrowRight size={14} />
-          </Link>
+          <div className="flex items-center gap-3">
+            <Link
+              to={ROUTES.SKILL_EXCHANGE}
+              className="inline-flex items-center gap-1 text-xs font-bold text-indigo-700 hover:underline"
+            >
+              <span>View in Skill Exchange</span>
+              <ArrowRight size={14} />
+            </Link>
+            <button
+              type="button"
+              onClick={() => setNotice(null)}
+              className="cursor-pointer text-xs font-bold text-emerald-700 hover:underline"
+            >
+              Dismiss
+            </button>
+          </div>
         </div>
       )}
 
-      {/* 4-Card Stats Row (Blank / Data Will Come Soon) */}
+      {actionError && (
+        <div
+          role="alert"
+          className="flex items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700"
+        >
+          <div className="flex items-center gap-2">
+            <AlertCircle size={18} className="shrink-0" />
+            <span>{actionError}</span>
+          </div>
+          <button
+            type="button"
+            onClick={clearActionError}
+            className="cursor-pointer text-xs font-bold text-rose-700 hover:underline"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
+
+      {/* 4-Card Real Stats Row */}
       <section className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
-        <StatPlaceholderCard
+        <SessionStatCard
           icon={<GraduationCap size={20} />}
           iconWrapClass="bg-indigo-50 text-indigo-600"
-          badgeText="Coming Soon"
-          badgeClass="bg-slate-100 text-slate-600"
+          badgeText={summary?.isProUnlocked ? "Pro Unlocked" : `${proProgress}% to Pro`}
+          badgeClass={
+            summary?.isProUnlocked
+              ? "bg-emerald-50 text-emerald-700"
+              : "bg-indigo-50 text-indigo-700"
+          }
+          value={`${freeCount} / ${freeTarget}`}
           label="Free Sessions Taught"
-          hint="Data will come soon once teaching sessions are completed."
+          progressPercent={proProgress}
+          subtext={
+            summary?.isProUnlocked
+              ? "Pro Mentor threshold completed."
+              : `${remainingFree} more free ${remainingFree === 1 ? "session" : "sessions"} to unlock Pro Mentor.`
+          }
+          isLoading={isSummaryLoading}
         />
-        <StatPlaceholderCard
+
+        <SessionStatCard
           icon={<Star size={20} />}
           iconWrapClass="bg-amber-50 text-amber-600"
-          badgeText="Coming Soon"
-          badgeClass="bg-slate-100 text-slate-600"
+          badgeText={averageRating >= 4.5 ? "Target Met" : "Target 4.5+"}
+          badgeClass={
+            averageRating >= 4.5
+              ? "bg-emerald-50 text-emerald-700"
+              : "bg-amber-50 text-amber-800"
+          }
+          value={averageRating > 0 ? averageRating.toFixed(1) : "—"}
+          valueUnit={averageRating > 0 ? "★" : undefined}
           label="Average Student Rating"
-          hint="Data will come soon once session reviews are implemented."
+          subtext={
+            totalReviews > 0
+              ? `Across ${totalReviews} verified student ${totalReviews === 1 ? "review" : "reviews"}.`
+              : "No student ratings received yet."
+          }
+          isLoading={isSummaryLoading}
         />
-        <StatPlaceholderCard
-          icon={<Lock size={20} />}
-          iconWrapClass="bg-slate-100 text-slate-600"
-          badgeText="Coming Soon"
-          badgeClass="bg-slate-100 text-slate-600"
-          label="Teaching Wallet Earnings"
-          hint="Data will come soon once wallet & escrow are connected."
+
+        <SessionStatCard
+          icon={<Wallet size={20} />}
+          iconWrapClass="bg-slate-100 text-slate-700"
+          badgeText={summary?.isProUnlocked ? "Pro Active" : "Free Stage"}
+          badgeClass={
+            summary?.isProUnlocked ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600"
+          }
+          value={formatCurrency(summary?.walletEarningsInr ?? 0)}
+          label="Released Session Earnings"
+          subtext={
+            summary?.isProUnlocked
+              ? "Cumulative released escrow earnings from paid sessions."
+              : "Unlock Pro Mentor to earn from paid teaching offers."
+          }
+          isLoading={isSummaryLoading}
         />
-        <StatPlaceholderCard
+
+        <SessionStatCard
           icon={<Hourglass size={20} />}
           iconWrapClass="bg-emerald-50 text-emerald-600"
-          badgeText="Coming Soon"
-          badgeClass="bg-slate-100 text-slate-600"
+          badgeText={pendingCount > 0 ? `Review (${pendingCount})` : "Up to date"}
+          badgeClass={
+            pendingCount > 0 ? "bg-amber-50 text-amber-800" : "bg-emerald-50 text-emerald-700"
+          }
+          value={`${pendingCount}`}
+          valueUnit="Pending"
           label="Student Booking Requests"
-          hint="Data will come soon once session booking is implemented."
+          subtext={
+            pendingCount > 0
+              ? `${pendingCount} ${pendingCount === 1 ? "student waiting" : "students waiting"} for confirmation.`
+              : "No pending student session requests."
+          }
+          onBadgeClick={() => {
+            setActiveTab("requests");
+            setSessionPage(1);
+          }}
+          isLoading={isSummaryLoading}
         />
       </section>
 
@@ -128,7 +279,10 @@ export const MyTeachingsPage = () => {
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
-                onClick={() => setActiveTab("upcoming")}
+                onClick={() => {
+                  setActiveTab("upcoming");
+                  setSessionPage(1);
+                }}
                 className={`inline-flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition ${
                   activeTab === "upcoming"
                     ? "bg-indigo-600 text-white"
@@ -137,11 +291,21 @@ export const MyTeachingsPage = () => {
               >
                 <CalendarCheck size={16} />
                 <span>Upcoming Classes</span>
+                <span
+                  className={`rounded-full px-2 py-0.5 text-xs font-extrabold ${
+                    activeTab === "upcoming" ? "bg-white/20 text-white" : "bg-white text-slate-700"
+                  }`}
+                >
+                  {summary?.upcomingClassesCount ?? 0}
+                </span>
               </button>
 
               <button
                 type="button"
-                onClick={() => setActiveTab("requests")}
+                onClick={() => {
+                  setActiveTab("requests");
+                  setSessionPage(1);
+                }}
                 className={`inline-flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition ${
                   activeTab === "requests"
                     ? "bg-indigo-600 text-white"
@@ -149,12 +313,26 @@ export const MyTeachingsPage = () => {
                 }`}
               >
                 <BellRing size={16} />
-                <span>Requests from Students</span>
+                <span>Student Requests</span>
+                <span
+                  className={`rounded-full px-2 py-0.5 text-xs font-extrabold ${
+                    activeTab === "requests"
+                      ? "bg-white/20 text-white"
+                      : pendingCount > 0
+                        ? "bg-amber-100 text-amber-800"
+                        : "bg-white text-slate-700"
+                  }`}
+                >
+                  {pendingCount}
+                </span>
               </button>
 
               <button
                 type="button"
-                onClick={() => setActiveTab("past")}
+                onClick={() => {
+                  setActiveTab("past");
+                  setSessionPage(1);
+                }}
                 className={`inline-flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition ${
                   activeTab === "past"
                     ? "bg-indigo-600 text-white"
@@ -163,96 +341,174 @@ export const MyTeachingsPage = () => {
               >
                 <History size={16} />
                 <span>Past Sessions</span>
+                <span
+                  className={`rounded-full px-2 py-0.5 text-xs font-extrabold ${
+                    activeTab === "past" ? "bg-white/20 text-white" : "bg-white text-slate-700"
+                  }`}
+                >
+                  {summary?.pastSessionsCount ?? 0}
+                </span>
               </button>
             </div>
 
             <select
-              aria-label="Filter by Topic"
-              value={topicFilter}
-              onChange={(event) => setTopicFilter(event.target.value)}
+              aria-label="Filter by Category"
+              value={categoryFilter}
+              onChange={(event) => {
+                setCategoryFilter(event.target.value);
+                setSessionPage(1);
+              }}
               className="rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-700 outline-none focus:border-indigo-500"
             >
-              <option value="all">All Topics</option>
-              <option value="react">React &amp; Frontend</option>
-              <option value="systems">Distributed Systems</option>
-              <option value="databases">Databases</option>
+              <option value="all">All Categories</option>
+              {activeCategories.map((cat) => (
+                <option key={cat.id} value={cat.name}>
+                  {cat.name}
+                </option>
+              ))}
             </select>
           </div>
 
-          {activeTab === "upcoming" ? (
-            <ComingSoonCard
-              title="Data will come soon"
-              description="Your upcoming 1-on-1 teaching classes will appear here once session scheduling is implemented."
-            />
-          ) : activeTab === "requests" ? (
-            <ComingSoonCard
-              title="Data will come soon"
-              description="Incoming booking requests from students will appear here once session booking is implemented."
-            />
+          {isSessionsLoading ? (
+            <div className="flex min-h-[220px] items-center justify-center text-sm font-medium text-slate-500">
+              <Loader2 size={20} className="mr-2 animate-spin text-indigo-500" />
+              <span>Loading teaching sessions...</span>
+            </div>
+          ) : sessionsError ? (
+            <div className="flex items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-4 text-sm font-medium text-rose-700">
+              <div className="flex items-center gap-2">
+                <AlertCircle size={18} className="shrink-0" />
+                <span>{sessionsError}</span>
+              </div>
+              <button
+                type="button"
+                onClick={refetchAll}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-rose-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-rose-700"
+              >
+                <RefreshCw size={13} />
+                <span>Retry</span>
+              </button>
+            </div>
+          ) : sessions.length === 0 ? (
+            <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-slate-300 bg-slate-50/70 px-6 py-12 text-center">
+              {activeTab === "upcoming" ? (
+                <CalendarCheck size={30} className="text-slate-300" />
+              ) : activeTab === "requests" ? (
+                <BellRing size={30} className="text-slate-300" />
+              ) : (
+                <History size={30} className="text-slate-300" />
+              )}
+              <h3 className="text-base font-bold text-slate-800">
+                {activeTab === "upcoming"
+                  ? "No upcoming teaching classes"
+                  : activeTab === "requests"
+                    ? "No incoming student requests"
+                    : "No past teaching sessions yet"}
+              </h3>
+              <p className="max-w-md text-xs leading-relaxed text-slate-500">
+                {activeTab === "upcoming"
+                  ? "Confirmed upcoming 1-on-1 teaching sessions will appear here."
+                  : activeTab === "requests"
+                    ? "Students who request to book your teaching offers will show up here for review."
+                    : "Your completed or past teaching sessions and student reviews will appear here."}
+              </p>
+              <button
+                type="button"
+                onClick={() => setModalState({ mode: "create" })}
+                className="mt-1 inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-700"
+              >
+                <PlusCircle size={13} />
+                <span>Create Teaching Offer</span>
+              </button>
+            </div>
           ) : (
-            <ComingSoonCard
-              title="Data will come soon"
-              description="Completed teaching sessions and student feedback will appear here once session history is implemented."
-            />
+            <div className="flex flex-col gap-4">
+              {sessions.map((session) => (
+                <SessionCard
+                  key={session.id}
+                  session={session}
+                  peer={session.student}
+                  peerRoleLabel="Student"
+                  onViewDetails={() => setSelectedSession(session)}
+                  footerExtra={
+                    session.status === "pending" ? (
+                      <span className="text-xs font-semibold text-amber-700">
+                        Pending confirmation
+                      </span>
+                    ) : session.status === "scheduled" || session.status === "live" ? (
+                      <span className="text-xs font-semibold text-indigo-700">
+                        Room ID: {session.liveRoomId || "Assigned on start"}
+                      </span>
+                    ) : null
+                  }
+                />
+              ))}
+
+              <PaginationControls
+                pagination={sessionsPagination}
+                itemLabel="sessions"
+                onPageChange={(nextPage) => setSessionPage(nextPage)}
+              />
+            </div>
           )}
         </section>
 
         {/* Right Column */}
         <div className="flex flex-col gap-6">
-          <DashboardCard
-            icon={<Presentation size={18} />}
-            iconBgClass="bg-purple-50 text-purple-600"
+          <ProMentorTrackerCard summary={summary} />
+
+          <OwnListingSideCard
+            listingType="teach"
             title="My Teaching Offers"
             subtitle="Teaching posts you published"
-            headerAction={
-              <button
-                type="button"
-                onClick={() => setIsPostModalOpen(true)}
-                className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-indigo-50 px-3 py-1.5 text-xs font-bold text-indigo-700 transition hover:bg-indigo-100"
-              >
-                <Plus size={14} />
-                <span>New</span>
-              </button>
-            }
-          >
-            <div className="p-5">
-              <ComingSoonCard
-                title="Data will come soon"
-                description="Your own teaching offers (with edit, pause, and delete actions) will appear here in the next step."
-                action={
-                  <Link
-                    to={ROUTES.SKILL_EXCHANGE}
-                    className="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-600 hover:underline"
-                  >
-                    <span>View Skill Exchange feed</span>
-                    <ArrowRight size={13} />
-                  </Link>
-                }
-              />
-            </div>
-          </DashboardCard>
+            icon={<Presentation size={18} />}
+            iconBgClass="bg-purple-50 text-purple-600"
+            listings={offers}
+            pagination={offersPagination}
+            isLoading={isOffersLoading}
+            error={offersError}
+            busyId={busyOfferId}
+            statusFilter={offerStatus}
+            onStatusFilterChange={(status) => {
+              setOfferStatus(status);
+              setOfferPage(1);
+            }}
+            onPageChange={(nextPage) => setOfferPage(nextPage)}
+            onRetry={refetchAll}
+            onNewClick={() => setModalState({ mode: "create" })}
+            onEditClick={(listing) => setModalState({ mode: "edit", listing })}
+            onToggleStatus={handleToggleOfferStatus}
+            onDelete={handleDeleteOffer}
+          />
 
-          <DashboardCard
-            icon={<Heart size={18} />}
-            iconBgClass="bg-rose-50 text-rose-600"
-            title="Recent Appreciations"
-            subtitle="Private student review feed"
-          >
-            <div className="p-5">
-              <ComingSoonCard
-                title="Data will come soon"
-                description="Reviews and compliments from your taught sessions will appear here once reviews are implemented."
-              />
-            </div>
-          </DashboardCard>
+          <RecentAppreciationsCard
+            appreciations={appreciations}
+            pagination={appreciationsPagination}
+            totalReviewsCount={totalReviews}
+            isLoading={isAppreciationsLoading}
+            error={appreciationsError}
+            onPageChange={(nextPage) => setAppreciationsPage(nextPage)}
+            onRetry={refetchAll}
+          />
         </div>
       </div>
 
-      {isPostModalOpen && (
+      {modalState && (
         <PostListingModal
           initialType="teach"
-          onClose={() => setIsPostModalOpen(false)}
+          editingListing={modalState.mode === "edit" ? modalState.listing : null}
+          onClose={() => setModalState(null)}
           onCreated={handleCreated}
+          onUpdated={handleUpdated}
+        />
+      )}
+
+      {selectedSession && (
+        <SessionNotesModal
+          session={selectedSession}
+          peer={selectedSession.student}
+          peerRoleLabel="Student"
+          onClose={() => setSelectedSession(null)}
         />
       )}
     </AppLayout>

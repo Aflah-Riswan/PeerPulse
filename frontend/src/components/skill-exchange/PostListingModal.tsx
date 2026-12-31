@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AlertCircle, ArrowLeftRight, Loader2, Plus, Send, X } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import {
   DURATION_OPTIONS,
@@ -13,6 +13,8 @@ import {
   URGENCY_OPTIONS,
 } from "../../constants/skill-exchange.constants";
 import { useSkillCategories } from "../../hooks/useSkillCategories";
+import { myLearningsService } from "../../services/my-learnings.service";
+import { myTeachingsService } from "../../services/my-teachings.service";
 import { skillCategoryService } from "../../services/skill-category.service";
 import { skillListingService } from "../../services/skill-listing.service";
 import type { SkillListingItem, SkillListingType } from "../../types/skill-listing.types";
@@ -24,47 +26,101 @@ import {
 
 interface PostListingModalProps {
   initialType?: SkillListingType;
+  editingListing?: SkillListingItem | null;
   onClose: () => void;
   onCreated?: (listing: SkillListingItem) => void;
+  onUpdated?: (listing: SkillListingItem) => void;
 }
 
 export const PostListingModal = ({
   initialType = "learn",
+  editingListing = null,
   onClose,
   onCreated,
+  onUpdated,
 }: PostListingModalProps) => {
+  const isEditing = Boolean(editingListing);
   const [serverError, setServerError] = useState<string | null>(null);
   const [isCustomCategoryMode, setIsCustomCategoryMode] = useState(false);
 
   const { categories, isLoading: isLoadingCategories } = useSkillCategories();
-  const showCustomInput = isCustomCategoryMode || (!isLoadingCategories && categories.length === 0);
+  const showCustomInput =
+    isCustomCategoryMode || (!isEditing && !isLoadingCategories && categories.length === 0);
+
+  const selectCategories = useMemo(() => {
+    if (!editingListing?.category) {
+      return categories;
+    }
+    const alreadyExists = categories.some(
+      (item) => item.name.toLowerCase() === editingListing.category.toLowerCase(),
+    );
+    if (alreadyExists) {
+      return categories;
+    }
+    return [
+      {
+        id: "existing-category",
+        name: editingListing.category,
+        slug: editingListing.category.toLowerCase().replace(/\s+/g, "-"),
+        description: "",
+        createdBy: editingListing.userId,
+        createdByRole: "user",
+        status: "active" as const,
+        createdAt: editingListing.createdAt,
+        updatedAt: editingListing.updatedAt,
+      },
+      ...categories,
+    ];
+  }, [categories, editingListing]);
 
   const {
     register,
     control,
     handleSubmit,
     setValue,
+    reset,
     formState: { errors, isSubmitting },
   } = useForm<CreateSkillListingFormData>({
     resolver: zodResolver(createSkillListingFormSchema),
     defaultValues: {
-      listingType: initialType,
-      topic: "",
-      category: "",
-      level: "intermediate",
-      description: "",
-      pricingType: "free",
-      priceInr: 0,
-      urgency: "Flexible",
-      preferredDate: "",
-      deadlineDate: "",
-      timeOfDay: "Evening",
-      targetTime: "",
-      durationMinutes: 60,
-      preferredLanguage: "English",
-      secondaryLanguage: "None",
+      listingType: editingListing?.type ?? initialType,
+      topic: editingListing?.topic ?? "",
+      category: editingListing?.category ?? "",
+      level: editingListing?.level ?? "intermediate",
+      description: editingListing?.description ?? "",
+      pricingType: editingListing?.pricingType ?? "free",
+      priceInr: editingListing?.priceInr ?? 0,
+      urgency: editingListing?.urgency || "Flexible",
+      preferredDate: editingListing?.preferredDate ?? "",
+      deadlineDate: editingListing?.deadlineDate ?? "",
+      timeOfDay: editingListing?.timeOfDay || "Evening",
+      targetTime: editingListing?.targetTime ?? "",
+      durationMinutes: editingListing?.durationMinutes ?? 60,
+      preferredLanguage: editingListing?.preferredLanguage || "English",
+      secondaryLanguage: editingListing?.secondaryLanguage || "None",
     },
   });
+
+  useEffect(() => {
+    if (!editingListing) return;
+    reset({
+      listingType: editingListing.type,
+      topic: editingListing.topic,
+      category: editingListing.category,
+      level: editingListing.level,
+      description: editingListing.description,
+      pricingType: editingListing.pricingType,
+      priceInr: editingListing.priceInr,
+      urgency: editingListing.urgency || "Flexible",
+      preferredDate: editingListing.preferredDate,
+      deadlineDate: editingListing.deadlineDate,
+      timeOfDay: editingListing.timeOfDay || "Evening",
+      targetTime: editingListing.targetTime,
+      durationMinutes: editingListing.durationMinutes,
+      preferredLanguage: editingListing.preferredLanguage || "English",
+      secondaryLanguage: editingListing.secondaryLanguage || "None",
+    });
+  }, [editingListing, reset]);
 
   const [listingType, pricingType, priceInr] = useWatch({
     control,
@@ -115,6 +171,18 @@ export const PostListingModal = ({
         secondaryLanguage: formData.secondaryLanguage,
       };
 
+      if (editingListing) {
+        const updated =
+          editingListing.type === "learn"
+            ? await myLearningsService.updateRequest(editingListing.id, payload)
+            : await myTeachingsService.updateOffer(editingListing.id, payload);
+
+        window.dispatchEvent(new CustomEvent(SKILL_EXCHANGE_CREATED_EVENT));
+        onUpdated?.(updated);
+        onClose();
+        return;
+      }
+
       const created =
         formData.listingType === "learn"
           ? await skillListingService.createLearningRequest(payload)
@@ -124,9 +192,23 @@ export const PostListingModal = ({
       onCreated?.(created);
       onClose();
     } catch (error) {
-      setServerError(getErrorMessage(error, "Failed to post skill listing."));
+      setServerError(
+        getErrorMessage(
+          error,
+          editingListing ? "Failed to update listing." : "Failed to post skill listing.",
+        ),
+      );
     }
   };
+
+  const modalTitle = isEditing
+    ? editingListing?.type === "learn"
+      ? "Edit Learning Request"
+      : "Edit Teaching Offer"
+    : "Post to Skill Exchange";
+  const modalSubtitle = isEditing
+    ? "Update your topic, schedule, or pricing details"
+    : "Create a 1-on-1 learning request or teaching offer";
 
   return (
     <div
@@ -143,11 +225,9 @@ export const PostListingModal = ({
             </div>
             <div>
               <h2 id="post-listing-modal-title" className="text-base font-extrabold text-slate-900">
-                Post to Skill Exchange
+                {modalTitle}
               </h2>
-              <p className="text-xs text-slate-500">
-                Create a 1-on-1 learning request or teaching offer
-              </p>
+              <p className="text-xs text-slate-500">{modalSubtitle}</p>
             </div>
           </div>
           <button
@@ -173,42 +253,44 @@ export const PostListingModal = ({
             )}
 
             {/* Mode Switch */}
-            <div>
-              <span className={labelClass}>I am creating *</span>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <label
-                  className={`flex cursor-pointer items-center gap-2.5 rounded-xl border px-4 py-3 text-sm font-bold transition ${
-                    listingType === "learn"
-                      ? "border-indigo-500 bg-indigo-50/70 text-indigo-700"
-                      : "border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100"
-                  }`}
-                >
-                  <input
-                    type="radio"
-                    value="learn"
-                    {...register("listingType")}
-                    className="accent-indigo-600"
-                  />
-                  <span>Learning Request (Ask to Learn)</span>
-                </label>
+            {!isEditing && (
+              <div>
+                <span className={labelClass}>I am creating *</span>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <label
+                    className={`flex cursor-pointer items-center gap-2.5 rounded-xl border px-4 py-3 text-sm font-bold transition ${
+                      listingType === "learn"
+                        ? "border-indigo-500 bg-indigo-50/70 text-indigo-700"
+                        : "border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100"
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      value="learn"
+                      {...register("listingType")}
+                      className="accent-indigo-600"
+                    />
+                    <span>Learning Request (Ask to Learn)</span>
+                  </label>
 
-                <label
-                  className={`flex cursor-pointer items-center gap-2.5 rounded-xl border px-4 py-3 text-sm font-bold transition ${
-                    listingType === "teach"
-                      ? "border-indigo-500 bg-indigo-50/70 text-indigo-700"
-                      : "border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100"
-                  }`}
-                >
-                  <input
-                    type="radio"
-                    value="teach"
-                    {...register("listingType")}
-                    className="accent-indigo-600"
-                  />
-                  <span>Teaching Offer (Offer to Teach)</span>
-                </label>
+                  <label
+                    className={`flex cursor-pointer items-center gap-2.5 rounded-xl border px-4 py-3 text-sm font-bold transition ${
+                      listingType === "teach"
+                        ? "border-indigo-500 bg-indigo-50/70 text-indigo-700"
+                        : "border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100"
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      value="teach"
+                      {...register("listingType")}
+                      className="accent-indigo-600"
+                    />
+                    <span>Teaching Offer (Offer to Teach)</span>
+                  </label>
+                </div>
               </div>
-            </div>
+            )}
 
             {/* Topic */}
             <div>
@@ -287,7 +369,7 @@ export const PostListingModal = ({
                   <option value="">
                     {isLoadingCategories ? "Loading categories..." : "-- Select a category --"}
                   </option>
-                  {categories.map((category) => (
+                  {selectCategories.map((category) => (
                     <option key={category.id} value={category.name}>
                       {category.name}
                     </option>
@@ -558,7 +640,11 @@ export const PostListingModal = ({
             >
               {isSubmitting ? <Loader2 size={16} className="animate-spin" /> : <Send size={15} />}
               <span>
-                {listingType === "learn" ? "Post Learning Request" : "Post Teaching Offer"}
+                {isEditing
+                  ? "Save Changes"
+                  : listingType === "learn"
+                    ? "Post Learning Request"
+                    : "Post Teaching Offer"}
               </span>
             </button>
           </div>

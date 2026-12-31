@@ -6,6 +6,7 @@ import type {
   SkillListingsApiResponse,
 } from "../types/skill-listing.types";
 import type { ApiResponse } from "../types/user.types";
+import { cleanQueryParams } from "../utils/api.utils";
 import { apiClient } from "./axios.instance";
 
 export const skillListingService = {
@@ -13,14 +14,8 @@ export const skillListingService = {
     params: GetSkillListingsParams,
     signal?: AbortSignal,
   ): Promise<SkillListingsApiResponse> {
-    const cleanParams = Object.fromEntries(
-      Object.entries(params).filter(
-        ([, value]) => value !== undefined && value !== "" && value !== "all",
-      ),
-    );
-
     const { data } = await apiClient.get<SkillListingsApiResponse>(API_ENDPOINTS.SESSIONS.LISTINGS, {
-      params: cleanParams,
+      params: cleanQueryParams(params),
       signal,
     });
     return data;

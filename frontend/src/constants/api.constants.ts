@@ -38,5 +38,22 @@ export const API_ENDPOINTS = {
     LISTING_BY_ID: (id: string) => `/sessions/listings/${id}`,
     CREATE_LEARNING_REQUEST: "/sessions/listings/learning-requests",
     CREATE_TEACHING_REQUEST: "/sessions/listings/teaching-requests",
+    MY_LEARNINGS: {
+      SUMMARY: "/sessions/my-learnings/summary",
+      UPCOMING: "/sessions/my-learnings/upcoming",
+      PAST: "/sessions/my-learnings/past",
+      REQUESTS: "/sessions/my-learnings/requests",
+      REQUEST_BY_ID: (id: string) => `/sessions/my-learnings/requests/${id}`,
+      FAVORITE_MENTORS: "/sessions/my-learnings/favorite-mentors",
+    },
+    MY_TEACHINGS: {
+      SUMMARY: "/sessions/my-teachings/summary",
+      UPCOMING: "/sessions/my-teachings/upcoming",
+      STUDENT_REQUESTS: "/sessions/my-teachings/student-requests",
+      PAST: "/sessions/my-teachings/past",
+      OFFERS: "/sessions/my-teachings/offers",
+      OFFER_BY_ID: (id: string) => `/sessions/my-teachings/offers/${id}`,
+      APPRECIATIONS: "/sessions/my-teachings/appreciations",
+    },
   },
 };
