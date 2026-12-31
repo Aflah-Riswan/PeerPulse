@@ -26,6 +26,7 @@ import { SessionStatCard } from "../../components/common/SessionStatCard";
 import { AppLayout } from "../../components/layouts/AppLayout";
 import { FavoriteMentorsCard } from "../../components/learnings/FavoriteMentorsCard";
 import { AcceptScheduleModal } from "../../components/sessions/AcceptScheduleModal";
+import { ReactivateCancelledSessionModal } from "../../components/sessions/ReactivateCancelledSessionModal";
 import { RejectSessionModal } from "../../components/sessions/RejectSessionModal";
 import { SessionCard } from "../../components/sessions/SessionCard";
 import { SessionNotesModal } from "../../components/sessions/SessionNotesModal";
@@ -56,6 +57,7 @@ export const MyLearningsPage = () => {
     session: LearningSessionItem;
     mode: "decline" | "cancel";
   } | null>(null);
+  const [reactivateTarget, setReactivateTarget] = useState<LearningSessionItem | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
   const { categories: activeCategories } = useSkillCategories();
@@ -77,7 +79,6 @@ export const MyLearningsPage = () => {
     actionError,
     clearActionError,
     toggleRequestStatus,
-    reactivateRequest,
     deleteRequest,
     refetchAll,
   } = useMyLearnings({
@@ -112,14 +113,9 @@ export const MyLearningsPage = () => {
     );
   };
 
-  const handleReactivateRequest = async (listingId: string) => {
-    const ok = await reactivateRequest(listingId);
-    if (!ok) return;
-    setNotice("Learning request reactivated and published back to Skill Exchange.");
-  };
-
   const handleDeleteRequest = async (requestId: string) => {
-    await deleteRequest(requestId);
+    const ok = await deleteRequest(requestId);
+    if (!ok) return;
     setNotice("Learning request deleted.");
   };
 
@@ -408,7 +404,13 @@ export const MyLearningsPage = () => {
                   session={session}
                   peer={session.mentor}
                   peerRoleLabel="Mentor"
+                  viewerRole="student"
                   onViewDetails={() => setSelectedSession(session)}
+                  onCardClick={
+                    activeTab === "past" && session.status === "cancelled"
+                      ? () => setReactivateTarget(session)
+                      : undefined
+                  }
                   footerExtra={
                     activeTab === "mentor-offers" ? (
                       <div className="flex flex-wrap items-center gap-2">
@@ -445,36 +447,15 @@ export const MyLearningsPage = () => {
                           <span>{session.status === "pending" ? "Withdraw" : "Cancel"}</span>
                         </button>
                       </div>
-                    ) : activeTab === "past" &&
-                      session.status === "cancelled" &&
-                      session.listingId ? (
-                      session.listingStatus === "open" ? (
-                        <Link
-                          to={ROUTES.SKILL_EXCHANGE}
-                          className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700 transition hover:bg-emerald-100"
-                        >
-                          <CheckCircle2 size={13} />
-                          <span>Active in Skill Exchange</span>
-                        </Link>
-                      ) : session.listingStatus === "matched" ||
-                        session.listingStatus === "closed" ? (
-                        <button
-                          type="button"
-                          disabled={busyRequestId === session.listingId}
-                          onClick={() => void handleReactivateRequest(session.listingId!)}
-                          className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-1.5 text-xs font-bold text-white shadow-2xs transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
-                        >
-                          <RefreshCw
-                            size={13}
-                            className={busyRequestId === session.listingId ? "animate-spin" : ""}
-                          />
-                          <span>
-                            {busyRequestId === session.listingId
-                              ? "Reactivating..."
-                              : "Reactivate Request"}
-                          </span>
-                        </button>
-                      ) : null
+                    ) : activeTab === "past" && session.status === "cancelled" ? (
+                      <button
+                        type="button"
+                        onClick={() => setReactivateTarget(session)}
+                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-1.5 text-xs font-bold text-white shadow-2xs transition hover:bg-indigo-700"
+                      >
+                        <RefreshCw size={13} />
+                        <span>Activate / Options</span>
+                      </button>
                     ) : null
                   }
                 />
@@ -553,6 +534,7 @@ export const MyLearningsPage = () => {
           session={selectedSession}
           peer={selectedSession.mentor}
           peerRoleLabel="Mentor"
+          viewerRole="student"
           onClose={() => setSelectedSession(null)}
         />
       )}
@@ -585,6 +567,30 @@ export const MyLearningsPage = () => {
                 ? `Declined teaching offer for "${details.topic}".`
                 : `Session "${details.topic}" cancelled.`,
             );
+          }}
+        />
+      )}
+
+      {reactivateTarget && (
+        <ReactivateCancelledSessionModal
+          session={reactivateTarget}
+          peer={reactivateTarget.mentor}
+          peerRoleLabel="Mentor"
+          viewerRole="student"
+          onClose={() => setReactivateTarget(null)}
+          onReactivated={(result) => {
+            refetchAll();
+            if (result.mode === "reopen_listing") {
+              setNotice(
+                `Request "${result.session.topic}" activated in My Active Requests & Skill Exchange and cleared from Past Sessions.`,
+              );
+            } else {
+              setActiveTab("upcoming");
+              setSessionPage(1);
+              setNotice(
+                `Session "${result.session.topic}" moved to Upcoming Classes for ${result.session.scheduledDate} at ${result.session.startTime}.`,
+              );
+            }
           }}
         />
       )}
