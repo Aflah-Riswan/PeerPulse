@@ -2,10 +2,14 @@ import { API_ENDPOINTS } from "../constants/api.constants";
 import type {
   AcceptSessionPayload,
   BookSessionPayload,
+  CompleteSessionPayload,
   OfferTeachPayload,
   ReactivateSessionPayload,
   ReactivateSessionResult,
   SessionProposalDetails,
+  SubmitSessionReviewPayload,
+  SubmittedReviewDetails,
+  UpdateSessionNotesPayload,
 } from "../types/my-learnings.types";
 import type { ApiResponse } from "../types/user.types";
 import { apiClient } from "./axios.instance";
@@ -85,6 +89,48 @@ export const sessionBookingService = {
     );
     if (!data.data) {
       throw new Error(data.message || "Failed to reactivate cancelled session");
+    }
+    return data.data;
+  },
+
+  async completeSession(
+    sessionId: string,
+    payload?: CompleteSessionPayload,
+  ): Promise<SessionProposalDetails> {
+    const { data } = await apiClient.patch<ApiResponse<SessionProposalDetails>>(
+      API_ENDPOINTS.SESSIONS.COMPLETE_SESSION(sessionId),
+      payload ?? {},
+    );
+    if (!data.data) {
+      throw new Error(data.message || "Failed to mark session as completed");
+    }
+    return data.data;
+  },
+
+  async updateSessionNotes(
+    sessionId: string,
+    payload: UpdateSessionNotesPayload,
+  ): Promise<SessionProposalDetails> {
+    const { data } = await apiClient.patch<ApiResponse<SessionProposalDetails>>(
+      API_ENDPOINTS.SESSIONS.UPDATE_SESSION_NOTES(sessionId),
+      payload,
+    );
+    if (!data.data) {
+      throw new Error(data.message || "Failed to save session notes");
+    }
+    return data.data;
+  },
+
+  async submitReview(
+    sessionId: string,
+    payload: SubmitSessionReviewPayload,
+  ): Promise<SubmittedReviewDetails> {
+    const { data } = await apiClient.post<ApiResponse<SubmittedReviewDetails>>(
+      API_ENDPOINTS.SESSIONS.SUBMIT_SESSION_REVIEW(sessionId),
+      payload,
+    );
+    if (!data.data) {
+      throw new Error(data.message || "Failed to submit session review");
     }
     return data.data;
   },

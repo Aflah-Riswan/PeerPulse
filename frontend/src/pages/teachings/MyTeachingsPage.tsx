@@ -22,6 +22,7 @@ import { PaginationControls } from "../../components/common/PaginationControls";
 import { SessionStatCard } from "../../components/common/SessionStatCard";
 import { AppLayout } from "../../components/layouts/AppLayout";
 import { AcceptScheduleModal } from "../../components/sessions/AcceptScheduleModal";
+import { CompleteSessionModal } from "../../components/sessions/CompleteSessionModal";
 import { ReactivateCancelledSessionModal } from "../../components/sessions/ReactivateCancelledSessionModal";
 import { RejectSessionModal } from "../../components/sessions/RejectSessionModal";
 import { SessionCard } from "../../components/sessions/SessionCard";
@@ -58,6 +59,7 @@ export const MyTeachingsPage = () => {
     mode: "reject" | "cancel";
   } | null>(null);
   const [reactivateTarget, setReactivateTarget] = useState<TeachingSessionItem | null>(null);
+  const [completeTarget, setCompleteTarget] = useState<TeachingSessionItem | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
   const { categories: activeCategories } = useSkillCategories();
@@ -513,10 +515,20 @@ export const MyTeachingsPage = () => {
                         </button>
                       </div>
                     ) : activeTab === "upcoming" ? (
-                      <div className="flex flex-wrap items-center gap-2.5">
+                      <div className="flex flex-wrap items-center gap-2">
                         <span className="text-xs font-semibold text-indigo-700">
                           Room: {session.liveRoomId || "Assigned on start"}
                         </span>
+                        {(session.status === "scheduled" || session.status === "live") && (
+                          <button
+                            type="button"
+                            onClick={() => setCompleteTarget(session)}
+                            className="inline-flex cursor-pointer items-center gap-1 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white shadow-2xs transition hover:bg-emerald-700"
+                          >
+                            <CheckCircle2 size={13} />
+                            <span>Mark Complete</span>
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={() => setRejectTarget({ session, mode: "cancel" })}
@@ -606,6 +618,15 @@ export const MyTeachingsPage = () => {
           peerRoleLabel="Student"
           viewerRole="mentor"
           onClose={() => setSelectedSession(null)}
+          onNotesSaved={(updated) => {
+            setSelectedSession((prev) =>
+              prev && prev.id === updated.id
+                ? { ...prev, sessionNotes: updated.sessionNotes }
+                : prev,
+            );
+            refetchAll();
+            setNotice(`Session notes saved for "${updated.topic}".`);
+          }}
         />
       )}
 
@@ -654,6 +675,23 @@ export const MyTeachingsPage = () => {
             setSessionPage(1);
             setNotice(
               `Session "${result.session.topic}" moved to Sent Offers for ${result.session.scheduledDate} at ${result.session.startTime}.`,
+            );
+          }}
+        />
+      )}
+
+      {completeTarget && (
+        <CompleteSessionModal
+          session={completeTarget}
+          peer={completeTarget.student}
+          peerRoleLabel="Student"
+          onClose={() => setCompleteTarget(null)}
+          onCompleted={(details) => {
+            refetchAll();
+            setActiveTab("past");
+            setSessionPage(1);
+            setNotice(
+              `Session "${details.topic}" marked completed! Your Free Sessions & Pro Mentor stats have been updated.`,
             );
           }}
         />

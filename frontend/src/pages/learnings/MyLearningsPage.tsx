@@ -14,6 +14,7 @@ import {
   PlusCircle,
   RefreshCw,
   Sparkles,
+  Star,
   Trophy,
   XCircle,
 } from "lucide-react";
@@ -26,10 +27,12 @@ import { SessionStatCard } from "../../components/common/SessionStatCard";
 import { AppLayout } from "../../components/layouts/AppLayout";
 import { FavoriteMentorsCard } from "../../components/learnings/FavoriteMentorsCard";
 import { AcceptScheduleModal } from "../../components/sessions/AcceptScheduleModal";
+import { CompleteSessionModal } from "../../components/sessions/CompleteSessionModal";
 import { ReactivateCancelledSessionModal } from "../../components/sessions/ReactivateCancelledSessionModal";
 import { RejectSessionModal } from "../../components/sessions/RejectSessionModal";
 import { SessionCard } from "../../components/sessions/SessionCard";
 import { SessionNotesModal } from "../../components/sessions/SessionNotesModal";
+import { SubmitReviewModal } from "../../components/sessions/SubmitReviewModal";
 import { OwnListingSideCard } from "../../components/skill-exchange/OwnListingSideCard";
 import { PostListingModal } from "../../components/skill-exchange/PostListingModal";
 import { ROUTES } from "../../constants/routes.constants";
@@ -58,6 +61,8 @@ export const MyLearningsPage = () => {
     mode: "decline" | "cancel";
   } | null>(null);
   const [reactivateTarget, setReactivateTarget] = useState<LearningSessionItem | null>(null);
+  const [completeTarget, setCompleteTarget] = useState<LearningSessionItem | null>(null);
+  const [reviewTarget, setReviewTarget] = useState<LearningSessionItem | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
   const { categories: activeCategories } = useSkillCategories();
@@ -432,12 +437,22 @@ export const MyLearningsPage = () => {
                         </button>
                       </div>
                     ) : activeTab === "upcoming" ? (
-                      <div className="flex flex-wrap items-center gap-2.5">
+                      <div className="flex flex-wrap items-center gap-2">
                         <span className="text-xs font-semibold text-slate-600">
                           {session.status === "pending"
                             ? "Awaiting mentor confirmation"
                             : `Room: ${session.liveRoomId || "Assigned on start"}`}
                         </span>
+                        {(session.status === "scheduled" || session.status === "live") && (
+                          <button
+                            type="button"
+                            onClick={() => setCompleteTarget(session)}
+                            className="inline-flex cursor-pointer items-center gap-1 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white shadow-2xs transition hover:bg-emerald-700"
+                          >
+                            <CheckCircle2 size={13} />
+                            <span>Mark Complete</span>
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={() => setRejectTarget({ session, mode: "cancel" })}
@@ -447,6 +462,22 @@ export const MyLearningsPage = () => {
                           <span>{session.status === "pending" ? "Withdraw" : "Cancel"}</span>
                         </button>
                       </div>
+                    ) : activeTab === "past" && session.status === "completed" ? (
+                      session.hasReviewed ? (
+                        <span className="inline-flex items-center gap-1 rounded-xl bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700">
+                          <CheckCircle2 size={13} />
+                          <span>Reviewed</span>
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setReviewTarget(session)}
+                          className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-amber-500 px-3.5 py-1.5 text-xs font-bold text-white shadow-2xs transition hover:bg-amber-600"
+                        >
+                          <Star size={13} className="fill-white text-white" />
+                          <span>Rate &amp; Review</span>
+                        </button>
+                      )
                     ) : activeTab === "past" && session.status === "cancelled" ? (
                       <button
                         type="button"
@@ -536,6 +567,15 @@ export const MyLearningsPage = () => {
           peerRoleLabel="Mentor"
           viewerRole="student"
           onClose={() => setSelectedSession(null)}
+          onNotesSaved={(updated) => {
+            setSelectedSession((prev) =>
+              prev && prev.id === updated.id
+                ? { ...prev, sessionNotes: updated.sessionNotes }
+                : prev,
+            );
+            refetchAll();
+            setNotice(`Session notes saved for "${updated.topic}".`);
+          }}
         />
       )}
 
@@ -591,6 +631,44 @@ export const MyLearningsPage = () => {
                 `Session "${result.session.topic}" moved to Upcoming Classes for ${result.session.scheduledDate} at ${result.session.startTime}.`,
               );
             }
+          }}
+        />
+      )}
+
+      {completeTarget && (
+        <CompleteSessionModal
+          session={completeTarget}
+          peer={completeTarget.mentor}
+          peerRoleLabel="Mentor"
+          onClose={() => setCompleteTarget(null)}
+          onCompleted={(details) => {
+            const completedSession = completeTarget;
+            refetchAll();
+            setActiveTab("past");
+            setSessionPage(1);
+            setNotice(
+              `Session "${details.topic}" completed! Leave a quick review for ${completedSession.mentor.fullName}.`,
+            );
+            setReviewTarget({
+              ...completedSession,
+              status: "completed",
+              sessionNotes: details.sessionNotes,
+              hasReviewed: false,
+            });
+          }}
+        />
+      )}
+
+      {reviewTarget && (
+        <SubmitReviewModal
+          session={reviewTarget}
+          peer={reviewTarget.mentor}
+          onClose={() => setReviewTarget(null)}
+          onSubmitted={(review) => {
+            refetchAll();
+            setNotice(
+              `Thank you! Submitted your ${review.rating}-star review for "${review.topic}".`,
+            );
           }}
         />
       )}
