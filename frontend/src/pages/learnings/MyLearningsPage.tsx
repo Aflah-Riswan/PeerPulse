@@ -4,15 +4,18 @@ import {
   BookOpen,
   Brain,
   Calendar,
+  CalendarCheck,
   CheckCircle2,
   Clock,
   HandHelping,
+  Handshake,
   History,
   Loader2,
   PlusCircle,
   RefreshCw,
   Sparkles,
   Trophy,
+  XCircle,
 } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
@@ -22,6 +25,8 @@ import { PaginationControls } from "../../components/common/PaginationControls";
 import { SessionStatCard } from "../../components/common/SessionStatCard";
 import { AppLayout } from "../../components/layouts/AppLayout";
 import { FavoriteMentorsCard } from "../../components/learnings/FavoriteMentorsCard";
+import { AcceptScheduleModal } from "../../components/sessions/AcceptScheduleModal";
+import { RejectSessionModal } from "../../components/sessions/RejectSessionModal";
 import { SessionCard } from "../../components/sessions/SessionCard";
 import { SessionNotesModal } from "../../components/sessions/SessionNotesModal";
 import { OwnListingSideCard } from "../../components/skill-exchange/OwnListingSideCard";
@@ -46,6 +51,11 @@ export const MyLearningsPage = () => {
 
   const [modalState, setModalState] = useState<ModalState>(null);
   const [selectedSession, setSelectedSession] = useState<LearningSessionItem | null>(null);
+  const [acceptTarget, setAcceptTarget] = useState<LearningSessionItem | null>(null);
+  const [rejectTarget, setRejectTarget] = useState<{
+    session: LearningSessionItem;
+    mode: "decline" | "cancel";
+  } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
   const { categories: activeCategories } = useSkillCategories();
@@ -257,6 +267,33 @@ export const MyLearningsPage = () => {
               <button
                 type="button"
                 onClick={() => {
+                  setActiveTab("mentor-offers");
+                  setSessionPage(1);
+                }}
+                className={`inline-flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition ${
+                  activeTab === "mentor-offers"
+                    ? "bg-indigo-600 text-white"
+                    : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                }`}
+              >
+                <Handshake size={16} />
+                <span>Mentor Offers</span>
+                <span
+                  className={`rounded-full px-2 py-0.5 text-xs font-extrabold ${
+                    activeTab === "mentor-offers"
+                      ? "bg-white/20 text-white"
+                      : (summary?.pendingMentorOffersCount ?? 0) > 0
+                        ? "bg-emerald-100 text-emerald-700"
+                        : "bg-white text-slate-700"
+                  }`}
+                >
+                  {summary?.pendingMentorOffersCount ?? 0}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
                   setActiveTab("past");
                   setSessionPage(1);
                 }}
@@ -302,7 +339,9 @@ export const MyLearningsPage = () => {
               <span>
                 {activeTab === "upcoming"
                   ? "Loading upcoming classes..."
-                  : "Loading past sessions..."}
+                  : activeTab === "mentor-offers"
+                    ? "Loading mentor teaching offers..."
+                    : "Loading past sessions..."}
               </span>
             </div>
           ) : sessionsError ? (
@@ -324,18 +363,24 @@ export const MyLearningsPage = () => {
             <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-slate-300 bg-slate-50/70 px-6 py-12 text-center">
               {activeTab === "upcoming" ? (
                 <Calendar size={30} className="text-slate-300" />
+              ) : activeTab === "mentor-offers" ? (
+                <Handshake size={30} className="text-slate-300" />
               ) : (
                 <History size={30} className="text-slate-300" />
               )}
               <h3 className="text-base font-bold text-slate-800">
                 {activeTab === "upcoming"
                   ? "No upcoming classes scheduled"
-                  : "No past learning sessions yet"}
+                  : activeTab === "mentor-offers"
+                    ? "No incoming teaching offers yet"
+                    : "No past learning sessions yet"}
               </h3>
               <p className="max-w-md text-xs leading-relaxed text-slate-500">
                 {activeTab === "upcoming"
-                  ? "Browse teaching offers in Skill Exchange or post a learning request to get matched with a mentor."
-                  : "Your completed, cancelled, or past sessions will appear here along with notes and mentor reviews."}
+                  ? "Browse teaching offers in Skill Exchange or accept an incoming mentor offer to schedule your next class."
+                  : activeTab === "mentor-offers"
+                    ? "When mentors offer to teach one of your learning requests from Skill Exchange, you can review and schedule them here."
+                    : "Your completed, cancelled, or past sessions will appear here along with notes and mentor reviews."}
               </p>
               <Link
                 to={ROUTES.SKILL_EXCHANGE}
@@ -355,14 +400,41 @@ export const MyLearningsPage = () => {
                   peerRoleLabel="Mentor"
                   onViewDetails={() => setSelectedSession(session)}
                   footerExtra={
-                    session.status === "pending" ? (
-                      <span className="text-xs font-semibold text-amber-700">
-                        Awaiting mentor confirmation
-                      </span>
-                    ) : session.status === "scheduled" || session.status === "live" ? (
-                      <span className="text-xs font-semibold text-indigo-700">
-                        Room ID: {session.liveRoomId || "Assigned on start"}
-                      </span>
+                    activeTab === "mentor-offers" ? (
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setRejectTarget({ session, mode: "decline" })}
+                          className="inline-flex cursor-pointer items-center gap-1 rounded-xl border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-700 transition hover:bg-rose-100"
+                        >
+                          <XCircle size={13} />
+                          <span>Decline</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setAcceptTarget(session)}
+                          className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-1.5 text-xs font-bold text-white shadow-2xs transition hover:bg-emerald-700"
+                        >
+                          <CalendarCheck size={13} />
+                          <span>Accept &amp; Schedule</span>
+                        </button>
+                      </div>
+                    ) : activeTab === "upcoming" ? (
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        <span className="text-xs font-semibold text-slate-600">
+                          {session.status === "pending"
+                            ? "Awaiting mentor confirmation"
+                            : `Room: ${session.liveRoomId || "Assigned on start"}`}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setRejectTarget({ session, mode: "cancel" })}
+                          className="inline-flex cursor-pointer items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700"
+                        >
+                          <XCircle size={13} />
+                          <span>{session.status === "pending" ? "Withdraw" : "Cancel"}</span>
+                        </button>
+                      </div>
                     ) : null
                   }
                 />
@@ -442,6 +514,38 @@ export const MyLearningsPage = () => {
           peer={selectedSession.mentor}
           peerRoleLabel="Mentor"
           onClose={() => setSelectedSession(null)}
+        />
+      )}
+
+      {acceptTarget && (
+        <AcceptScheduleModal
+          session={acceptTarget}
+          peer={acceptTarget.mentor}
+          peerRoleLabel="Mentor"
+          onClose={() => setAcceptTarget(null)}
+          onAccepted={(details) => {
+            setActiveTab("upcoming");
+            setSessionPage(1);
+            setNotice(
+              `Session "${details.topic}" scheduled for ${details.scheduledDate} at ${details.startTime}.`,
+            );
+          }}
+        />
+      )}
+
+      {rejectTarget && (
+        <RejectSessionModal
+          session={rejectTarget.session}
+          peer={rejectTarget.session.mentor}
+          mode={rejectTarget.mode}
+          onClose={() => setRejectTarget(null)}
+          onCompleted={(details) => {
+            setNotice(
+              rejectTarget.mode === "decline"
+                ? `Declined teaching offer for "${details.topic}".`
+                : `Session "${details.topic}" cancelled.`,
+            );
+          }}
         />
       )}
     </AppLayout>

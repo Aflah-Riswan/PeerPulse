@@ -13,11 +13,14 @@ import {
   X,
 } from "lucide-react";
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { PaginationControls } from "../../components/common/PaginationControls";
 import { AppLayout } from "../../components/layouts/AppLayout";
+import { SessionProposalModal } from "../../components/sessions/SessionProposalModal";
 import { PostListingModal } from "../../components/skill-exchange/PostListingModal";
 import { SkillListingCard } from "../../components/skill-exchange/SkillListingCard";
 import { SkillListingDetailModal } from "../../components/skill-exchange/SkillListingDetailModal";
+import { ROUTES } from "../../constants/routes.constants";
 import {
   LISTING_SORT_OPTIONS,
   PRICING_FILTER_OPTIONS,
@@ -26,6 +29,7 @@ import {
 import { useDebounce } from "../../hooks/useDebounce";
 import { useSkillCategories } from "../../hooks/useSkillCategories";
 import { useSkillListings } from "../../hooks/useSkillListings";
+import { useAppSelector } from "../../store/hooks";
 import type {
   ListingSortOption,
   PricingType,
@@ -46,9 +50,16 @@ export const SkillExchangePage = () => {
   const [sortBy, setSortBy] = useState<ListingSortOption>("recent");
   const [page, setPage] = useState(1);
 
+  const currentUser = useAppSelector((state) => state.auth.user);
+
   const [isPostModalOpen, setIsPostModalOpen] = useState(false);
   const [selectedListingId, setSelectedListingId] = useState<string | null>(null);
-  const [successNotice, setSuccessNotice] = useState<string | null>(null);
+  const [proposalListing, setProposalListing] = useState<SkillListingItem | null>(null);
+  const [successNotice, setSuccessNotice] = useState<{
+    message: string;
+    linkTo?: string;
+    linkLabel?: string;
+  } | null>(null);
 
   const debouncedSearch = useDebounce(searchInput, 350);
   const { categories: activeCategories } = useSkillCategories();
@@ -79,11 +90,12 @@ export const SkillExchangePage = () => {
   };
 
   const handleListingCreated = (created: SkillListingItem) => {
-    setSuccessNotice(
-      created.type === "learn"
-        ? `Learning request "${created.topic}" posted to Skill Exchange.`
-        : `Teaching offer "${created.topic}" posted to Skill Exchange.`,
-    );
+    setSuccessNotice({
+      message:
+        created.type === "learn"
+          ? `Learning request "${created.topic}" posted to Skill Exchange.`
+          : `Teaching offer "${created.topic}" posted to Skill Exchange.`,
+    });
     setActiveTab(created.type);
     setPage(1);
   };
@@ -125,18 +137,28 @@ export const SkillExchangePage = () => {
       </section>
 
       {successNotice && (
-        <div className="flex items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800">
           <div className="flex items-center gap-2">
             <CheckCircle2 size={18} className="shrink-0 text-emerald-600" />
-            <span>{successNotice}</span>
+            <span>{successNotice.message}</span>
           </div>
-          <button
-            type="button"
-            onClick={() => setSuccessNotice(null)}
-            className="cursor-pointer text-xs font-bold text-emerald-700 hover:underline"
-          >
-            Dismiss
-          </button>
+          <div className="flex items-center gap-3">
+            {successNotice.linkTo && successNotice.linkLabel && (
+              <Link
+                to={successNotice.linkTo}
+                className="text-xs font-bold text-indigo-700 hover:underline"
+              >
+                {successNotice.linkLabel}
+              </Link>
+            )}
+            <button
+              type="button"
+              onClick={() => setSuccessNotice(null)}
+              className="cursor-pointer text-xs font-bold text-emerald-700 hover:underline"
+            >
+              Dismiss
+            </button>
+          </div>
         </div>
       )}
 
@@ -379,7 +401,9 @@ export const SkillExchangePage = () => {
               <SkillListingCard
                 key={item.id}
                 listing={item}
+                isOwner={Boolean(currentUser?.id && item.userId === currentUser.id)}
                 onViewDetails={(id) => setSelectedListingId(id)}
+                onActionClick={(listing) => setProposalListing(listing)}
               />
             ))}
           </section>
@@ -403,7 +427,26 @@ export const SkillExchangePage = () => {
       {selectedListingId && (
         <SkillListingDetailModal
           listingId={selectedListingId}
+          currentUserId={currentUser?.id}
           onClose={() => setSelectedListingId(null)}
+          onActionClick={(listing) => setProposalListing(listing)}
+        />
+      )}
+
+      {proposalListing && (
+        <SessionProposalModal
+          listing={proposalListing}
+          onClose={() => setProposalListing(null)}
+          onSubmitted={(details) => {
+            const isOffer = details.initiatedBy === "mentor";
+            setSuccessNotice({
+              message: isOffer
+                ? `Teaching offer sent for "${details.topic}" (${details.scheduledDate} at ${details.startTime}).`
+                : `Session booking request sent for "${details.topic}" (${details.scheduledDate} at ${details.startTime}).`,
+              linkTo: isOffer ? ROUTES.MY_TEACHINGS : ROUTES.MY_LEARNINGS,
+              linkLabel: isOffer ? "View in My Teachings" : "View in My Learnings",
+            });
+          }}
         />
       )}
     </AppLayout>

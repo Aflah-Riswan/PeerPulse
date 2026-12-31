@@ -16,6 +16,7 @@ export type SessionStatus =
   | "disputed";
 
 export type EscrowStatus = "none" | "held" | "released" | "refunded" | "disputed";
+export type SessionInitiator = "student" | "mentor";
 
 export interface AssignedAiTopic {
   topic: string;
@@ -48,6 +49,7 @@ export interface BaseSessionItem {
   feeAmountInr: number;
   escrowStatus: EscrowStatus;
   status: SessionStatus;
+  initiatedBy: SessionInitiator;
   liveRoomId: string;
   actualStartedAt: string | null;
   actualEndedAt: string | null;
@@ -71,6 +73,7 @@ export interface MyLearningSummary {
   exploredCategories: string[];
   averageAiScore: number | null;
   upcomingClassesCount: number;
+  pendingMentorOffersCount: number;
   pastSessionsCount: number;
 }
 
@@ -95,4 +98,53 @@ export interface GetOwnListingsParams {
 
 export interface PaginatedLearningSessionsResponse extends ApiResponse<LearningSessionItem[]> {
   pagination: PaginationMeta;
+}
+
+export interface BookSessionPayload {
+  scheduledDate: string;
+  timeSlot: string;
+  startTime: string;
+  durationMinutes: number;
+  studentNote?: string;
+}
+
+export interface OfferTeachPayload {
+  scheduledDate: string;
+  timeSlot: string;
+  startTime: string;
+  durationMinutes: number;
+  note?: string;
+}
+
+export interface AcceptSessionPayload {
+  scheduledDate?: string;
+  timeSlot?: string;
+  startTime?: string;
+  durationMinutes?: number;
+  note?: string;
+}
+
+export interface SessionProposalDetails {
+  id: string;
+  studentId: string;
+  mentorId: string;
+  listingId: string | null;
+  topic: string;
+  category: string;
+  studentNote: string;
+  sessionNotes: string;
+  scheduledDate: string;
+  timeSlot: string;
+  startTime: string;
+  endTime: string;
+  durationMinutes: number;
+  pricingType: PricingType;
+  feeAmountInr: number;
+  escrowStatus: EscrowStatus;
+  status: SessionStatus;
+  initiatedBy: SessionInitiator;
+  liveRoomId: string;
+  rejectionReason: string | null;
+  createdAt: string;
+  updatedAt: string;
 }

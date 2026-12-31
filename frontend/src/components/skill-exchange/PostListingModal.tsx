@@ -3,13 +3,11 @@ import { AlertCircle, ArrowLeftRight, Loader2, Plus, Send, X } from "lucide-reac
 import { useEffect, useMemo, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import {
-  DURATION_OPTIONS,
   EXCHANGE_LANGUAGE_OPTIONS,
   INR_PRESETS,
   SKILL_CATEGORIES_UPDATED_EVENT,
   SKILL_EXCHANGE_CREATED_EVENT,
   SKILL_LEVEL_OPTIONS,
-  TIME_OF_DAY_OPTIONS,
   URGENCY_OPTIONS,
 } from "../../constants/skill-exchange.constants";
 import { useSkillCategories } from "../../hooks/useSkillCategories";
@@ -23,6 +21,8 @@ import {
   createSkillListingFormSchema,
   type CreateSkillListingFormData,
 } from "../../validators/skill-listing.validators";
+import { CalendarDatePicker } from "../common/CalendarDatePicker";
+import { TimeSlotPicker } from "../common/TimeSlotPicker";
 
 interface PostListingModalProps {
   initialType?: SkillListingType;
@@ -122,9 +122,27 @@ export const PostListingModal = ({
     });
   }, [editingListing, reset]);
 
-  const [listingType, pricingType, priceInr] = useWatch({
+  const [
+    listingType,
+    pricingType,
+    priceInr,
+    preferredDate,
+    deadlineDate,
+    timeOfDay,
+    targetTime,
+    durationMinutes,
+  ] = useWatch({
     control,
-    name: ["listingType", "pricingType", "priceInr"],
+    name: [
+      "listingType",
+      "pricingType",
+      "priceInr",
+      "preferredDate",
+      "deadlineDate",
+      "timeOfDay",
+      "targetTime",
+      "durationMinutes",
+    ],
   });
 
   const inputClass =
@@ -409,17 +427,18 @@ export const PostListingModal = ({
               </div>
             </div>
 
-            {/* Dates */}
+            {/* Dates (Designed Interactive Calendar Picker) */}
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
-                <label htmlFor="listing-preferred-date" className={labelClass}>
-                  Preferred Date
-                </label>
-                <input
-                  id="listing-preferred-date"
-                  type="date"
-                  className={inputClass}
-                  {...register("preferredDate")}
+                <CalendarDatePicker
+                  label="Preferred Date"
+                  placeholder="Pick preferred date"
+                  value={preferredDate || ""}
+                  onChange={(val) =>
+                    setValue("preferredDate", val, { shouldValidate: true, shouldDirty: true })
+                  }
+                  variant="popover"
+                  allowClear
                 />
                 {errors.preferredDate && (
                   <p className={errorClass}>{errors.preferredDate.message}</p>
@@ -427,65 +446,44 @@ export const PostListingModal = ({
               </div>
 
               <div>
-                <label htmlFor="listing-deadline-date" className={labelClass}>
-                  Deadline Date
-                </label>
-                <input
-                  id="listing-deadline-date"
-                  type="date"
-                  className={inputClass}
-                  {...register("deadlineDate")}
+                <CalendarDatePicker
+                  label="Deadline Date"
+                  placeholder="Pick valid-until date"
+                  value={deadlineDate || ""}
+                  minDate={preferredDate || undefined}
+                  onChange={(val) =>
+                    setValue("deadlineDate", val, { shouldValidate: true, shouldDirty: true })
+                  }
+                  variant="popover"
+                  allowClear
                 />
                 {errors.deadlineDate && <p className={errorClass}>{errors.deadlineDate.message}</p>}
               </div>
             </div>
 
-            {/* Schedule Time & Duration */}
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-              <div>
-                <label htmlFor="listing-time-of-day" className={labelClass}>
-                  Time of Day
-                </label>
-                <select id="listing-time-of-day" className={inputClass} {...register("timeOfDay")}>
-                  {TIME_OF_DAY_OPTIONS.map((slot) => (
-                    <option key={slot} value={slot}>
-                      {slot}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label htmlFor="listing-target-time" className={labelClass}>
-                  Target Time
-                </label>
-                <input
-                  id="listing-target-time"
-                  type="time"
-                  className={inputClass}
-                  {...register("targetTime")}
-                />
-              </div>
-
-              <div>
-                <label htmlFor="listing-duration" className={labelClass}>
-                  Duration
-                </label>
-                <select
-                  id="listing-duration"
-                  className={inputClass}
-                  {...register("durationMinutes", { valueAsNumber: true })}
-                >
-                  {DURATION_OPTIONS.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
-                {errors.durationMinutes && (
-                  <p className={errorClass}>{errors.durationMinutes.message}</p>
-                )}
-              </div>
+            {/* Designed Time Window, Quick Time Chips & Duration */}
+            <div className="rounded-2xl border border-slate-200 bg-slate-50/50 p-4">
+              <TimeSlotPicker
+                timeSlot={timeOfDay || "Evening"}
+                startTime={targetTime || ""}
+                durationMinutes={durationMinutes || 60}
+                scheduledDate={preferredDate || undefined}
+                allowFlexible
+                showDuration
+                showPreview={Boolean(targetTime)}
+                onTimeSlotChange={(slot) =>
+                  setValue("timeOfDay", slot, { shouldValidate: true, shouldDirty: true })
+                }
+                onStartTimeChange={(time) =>
+                  setValue("targetTime", time, { shouldValidate: true, shouldDirty: true })
+                }
+                onDurationChange={(mins) =>
+                  setValue("durationMinutes", mins, { shouldValidate: true, shouldDirty: true })
+                }
+              />
+              {errors.durationMinutes && (
+                <p className={errorClass}>{errors.durationMinutes.message}</p>
+              )}
             </div>
 
             {/* Pricing */}

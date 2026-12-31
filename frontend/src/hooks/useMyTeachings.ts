@@ -11,7 +11,7 @@ import type {
 import type { SkillListingItem, SkillListingStatus } from "../types/skill-listing.types";
 import { getErrorMessage } from "../utils/error.utils";
 
-export type TeachingsTab = "upcoming" | "requests" | "past";
+export type TeachingsTab = "upcoming" | "requests" | "sent-offers" | "past";
 
 interface UseMyTeachingsOptions {
   tab: TeachingsTab;
@@ -84,7 +84,9 @@ export const useMyTeachings = ({
             ? await myTeachingsService.getUpcomingClasses(params, signal)
             : tab === "requests"
               ? await myTeachingsService.getStudentRequests(params, signal)
-              : await myTeachingsService.getPastSessions(params, signal);
+              : tab === "sent-offers"
+                ? await myTeachingsService.getSentOffers(params, signal)
+                : await myTeachingsService.getPastSessions(params, signal);
 
         if (signal.aborted) return;
         setSessions(response.data ?? []);

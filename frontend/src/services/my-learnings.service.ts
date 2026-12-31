@@ -39,6 +39,17 @@ export const myLearningsService = {
     return data;
   },
 
+  async getMentorOffers(
+    params: GetSessionListParams,
+    signal?: AbortSignal,
+  ): Promise<PaginatedLearningSessionsResponse> {
+    const { data } = await apiClient.get<PaginatedLearningSessionsResponse>(
+      API_ENDPOINTS.SESSIONS.MY_LEARNINGS.MENTOR_OFFERS,
+      { params: cleanQueryParams(params), signal },
+    );
+    return data;
+  },
+
   async getPastSessions(
     params: GetSessionListParams,
     signal?: AbortSignal,

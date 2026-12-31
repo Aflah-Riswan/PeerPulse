@@ -2,22 +2,33 @@ import {
   AlertCircle,
   BadgeCheck,
   Calendar,
+  CalendarCheck,
   Clock,
+  Handshake,
   Languages,
   Loader2,
   Star,
   X,
 } from "lucide-react";
 import { useSkillListingDetails } from "../../hooks/useSkillListingDetails";
+import type { SkillListingItem } from "../../types/skill-listing.types";
 import { getInitials } from "../../utils/format.utils";
 
 interface SkillListingDetailModalProps {
   listingId: string;
+  currentUserId?: string;
   onClose: () => void;
+  onActionClick?: (listing: SkillListingItem) => void;
 }
 
-export const SkillListingDetailModal = ({ listingId, onClose }: SkillListingDetailModalProps) => {
+export const SkillListingDetailModal = ({
+  listingId,
+  currentUserId,
+  onClose,
+  onActionClick,
+}: SkillListingDetailModalProps) => {
   const { listing, isLoading, error } = useSkillListingDetails(listingId);
+  const isOwner = Boolean(currentUserId && listing?.userId === currentUserId);
 
   return (
     <div
@@ -173,21 +184,42 @@ export const SkillListingDetailModal = ({ listingId, onClose }: SkillListingDeta
                 </div>
               </div>
 
-              <div className="rounded-xl border border-dashed border-indigo-200 bg-indigo-50/50 px-4 py-3 text-xs font-medium text-indigo-700">
-                Session booking &amp; scheduling actions will be available in the next phase.
-              </div>
+              {isOwner && (
+                <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-xs font-semibold text-slate-600">
+                  This is your own {listing.type === "learn" ? "learning request" : "teaching offer"}. You can edit, pause, or delete it from{" "}
+                  {listing.type === "learn" ? "My Learnings" : "My Teachings"}.
+                </div>
+              )}
             </div>
           )}
         </div>
 
-        <div className="flex justify-end border-t border-slate-100 bg-slate-50/70 px-6 py-4">
+        <div className="flex flex-wrap items-center justify-end gap-3 border-t border-slate-100 bg-slate-50/70 px-6 py-4">
           <button
             type="button"
             onClick={onClose}
-            className="cursor-pointer rounded-xl bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800"
+            className="cursor-pointer rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-100"
           >
             Close
           </button>
+
+          {listing && !isOwner && listing.status === "open" && onActionClick && (
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                onActionClick(listing);
+              }}
+              className={`inline-flex cursor-pointer items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition ${
+                listing.type === "learn"
+                  ? "bg-emerald-600 hover:bg-emerald-700"
+                  : "bg-indigo-600 hover:bg-indigo-700"
+              }`}
+            >
+              {listing.type === "learn" ? <Handshake size={16} /> : <CalendarCheck size={16} />}
+              <span>{listing.type === "learn" ? "Offer to Teach" : "Book 1-on-1 Session"}</span>
+            </button>
+          )}
         </div>
       </div>
     </div>
