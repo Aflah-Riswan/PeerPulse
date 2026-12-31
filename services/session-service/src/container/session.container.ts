@@ -14,6 +14,7 @@ import { AcceptSessionProposalUseCase } from "../application/use-cases/sessions/
 import { BookSessionUseCase } from "../application/use-cases/sessions/book-session.use-case.js";
 import { CancelSessionUseCase } from "../application/use-cases/sessions/cancel-session.use-case.js";
 import { OfferToTeachUseCase } from "../application/use-cases/sessions/offer-to-teach.use-case.js";
+import { ReactivateCancelledSessionUseCase } from "../application/use-cases/sessions/reactivate-cancelled-session.use-case.js";
 import { RejectSessionProposalUseCase } from "../application/use-cases/sessions/reject-session-proposal.use-case.js";
 import { CreateLearningRequestUseCase } from "../application/use-cases/skill-listings/create-learning-request.use-case.js";
 import { CreateTeachingRequestUseCase } from "../application/use-cases/skill-listings/create-teaching-request.use-case.js";
@@ -154,7 +155,8 @@ const getTeachingStudentRequestsUseCase = new GetTeachingStudentRequestsUseCase(
 const getTeachingPastSessionsUseCase = new GetTeachingPastSessionsUseCase(
   sessionRepository,
   reviewRepository,
-  userGrpcClient
+  userGrpcClient,
+  skillListingRepository
 );
 const getMyTeachingOffersUseCase = new GetMyTeachingOffersUseCase(
   skillListingRepository,
@@ -212,11 +214,19 @@ const cancelSessionUseCase = new CancelSessionUseCase(
   skillListingRepository,
   skillListingSearchClient
 );
+const reactivateCancelledSessionUseCase = new ReactivateCancelledSessionUseCase(
+  sessionRepository,
+  skillListingRepository,
+  userGrpcClient,
+  { run: runInTransaction },
+  skillListingSearchClient
+);
 
 export const sessionBookingController = new SessionBookingController(
   bookSessionUseCase,
   offerToTeachUseCase,
   acceptSessionProposalUseCase,
   rejectSessionProposalUseCase,
-  cancelSessionUseCase
+  cancelSessionUseCase,
+  reactivateCancelledSessionUseCase
 );

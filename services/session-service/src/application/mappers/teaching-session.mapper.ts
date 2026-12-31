@@ -1,5 +1,9 @@
 import type { ReviewEntity } from "../../domain/entities/review.entity.js";
 import type { SessionEntity } from "../../domain/entities/session.entity.js";
+import type {
+  SkillListingStatus,
+  SkillListingType
+} from "../../domain/types/session-domain.types.js";
 import type { TeachingAppreciationItem, TeachingSessionItem } from "../types/my-teachings.types.js";
 import type { UserProfileSummary } from "../types/user-directory.types.js";
 import { defaultCreatorInfo, toCreatorInfo } from "./skill-listing.mapper.js";
@@ -7,7 +11,9 @@ import { defaultCreatorInfo, toCreatorInfo } from "./skill-listing.mapper.js";
 export const toSessionWithStudent = (
   session: SessionEntity,
   studentById: Map<string, UserProfileSummary>,
-  reviewBySessionId: Map<string, ReviewEntity>
+  reviewBySessionId: Map<string, ReviewEntity>,
+  listingStatusById?: Map<string, SkillListingStatus>,
+  listingTypeById?: Map<string, SkillListingType>
 ): TeachingSessionItem => {
   const student = studentById.get(session.studentId);
   const review = reviewBySessionId.get(session.id);
@@ -31,6 +37,7 @@ export const toSessionWithStudent = (
     escrowStatus: session.escrowStatus,
     status: session.status,
     initiatedBy: session.initiatedBy,
+    cancelledBy: session.cancelledBy,
     liveRoomId: session.liveRoomId,
     actualStartedAt: session.actualStartedAt,
     actualEndedAt: session.actualEndedAt,
@@ -49,7 +56,9 @@ export const toSessionWithStudent = (
           comment: review.comment,
           createdAt: review.createdAt
         }
-      : null
+      : null,
+    listingStatus: session.listingId ? (listingStatusById?.get(session.listingId) ?? null) : null,
+    listingType: session.listingId ? (listingTypeById?.get(session.listingId) ?? null) : null
   };
 };
 

@@ -1,3 +1,4 @@
+import type { SessionInitiator } from "../../../domain/types/session-domain.types.js";
 import { AppError } from "../../../errors/app.error.js";
 import type { ISkillListingSearchGateway } from "../../interfaces/gateways/skill-listing-search.gateway.interface.js";
 import type { ISessionRepository } from "../../interfaces/repositories/session.repository.interface.js";
@@ -38,8 +39,11 @@ export class CancelSessionUseCase implements ICancelSessionUseCase {
     }
 
     const cleanReason = input.reason?.trim();
+    const cancelledBy: SessionInitiator =
+      existing.studentId === input.userId ? "student" : "mentor";
     const updated = await this.sessionRepository.updateById(existing.id, {
       status: "cancelled",
+      cancelledBy,
       ...(cleanReason ? { rejectionReason: cleanReason } : {})
     });
 

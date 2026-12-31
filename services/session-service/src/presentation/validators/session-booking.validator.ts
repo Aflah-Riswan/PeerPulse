@@ -56,3 +56,20 @@ export const rejectSessionSchema = z.object({
 export const cancelSessionSchema = z.object({
   reason: z.string().trim().max(500).optional()
 });
+
+export const reactivateSessionSchema = z.object({
+  mode: z.enum(["reopen_listing", "reschedule_session"]),
+  scheduledDate: z
+    .string()
+    .trim()
+    .regex(ISO_DATE_REGEX, "Scheduled date must use YYYY-MM-DD format")
+    .optional(),
+  timeSlot: z.string().trim().max(50).optional(),
+  startTime: z
+    .string()
+    .trim()
+    .regex(TIME_HH_MM_REGEX, "Start time must use HH:mm format")
+    .optional(),
+  durationMinutes: z.coerce.number().int().min(15).max(240).optional(),
+  note: z.string().trim().max(1000).optional()
+});

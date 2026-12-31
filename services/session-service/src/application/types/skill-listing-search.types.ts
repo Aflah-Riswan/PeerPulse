@@ -29,6 +29,7 @@ export interface SearchSkillListingsParams {
   category?: string;
   level?: SkillLevel;
   pricingType?: PricingType;
+  excludeUserId?: string;
   page: number;
   limit: number;
   sortBy: ListingSortOption;

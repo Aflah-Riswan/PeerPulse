@@ -2,7 +2,8 @@ import type {
   EscrowStatus,
   PricingType,
   SessionInitiator,
-  SessionStatus
+  SessionStatus,
+  SkillListingStatus
 } from "../../domain/types/session-domain.types.js";
 
 export interface BookSessionBody {
@@ -56,6 +57,22 @@ export interface CancelSessionInput {
   reason?: string;
 }
 
+export type ReactivateSessionMode = "reopen_listing" | "reschedule_session";
+
+export interface ReactivateSessionBody {
+  mode: ReactivateSessionMode;
+  scheduledDate?: string;
+  timeSlot?: string;
+  startTime?: string;
+  durationMinutes?: number;
+  note?: string;
+}
+
+export interface ReactivateSessionInput extends ReactivateSessionBody {
+  sessionId: string;
+  userId: string;
+}
+
 export interface SessionProposalDetails {
   id: string;
   studentId: string;
@@ -75,8 +92,15 @@ export interface SessionProposalDetails {
   escrowStatus: EscrowStatus;
   status: SessionStatus;
   initiatedBy: SessionInitiator;
+  cancelledBy: SessionInitiator | null;
   liveRoomId: string;
   rejectionReason: string | null;
   createdAt: Date;
   updatedAt: Date;
+}
+
+export interface ReactivateSessionResult {
+  mode: ReactivateSessionMode;
+  session: SessionProposalDetails;
+  listingStatus?: SkillListingStatus | null;
 }

@@ -73,6 +73,7 @@ export interface GetSkillListingsInput {
   level?: SkillLevel;
   pricingType?: PricingType;
   search?: string;
+  excludeUserId?: string;
   page: number;
   limit: number;
   sortBy: ListingSortOption;

@@ -8,6 +8,7 @@ import {
   cancelSessionSchema,
   offerTeachSchema,
   proposalListingIdParamSchema,
+  reactivateSessionSchema,
   rejectSessionSchema,
   sessionIdParamSchema
 } from "../validators/session-booking.validator.js";
@@ -59,6 +60,14 @@ export const createSessionActionRoutes = (controller: ISessionBookingController)
     validateParams(sessionIdParamSchema),
     validateBody(cancelSessionSchema),
     controller.cancelSession
+  );
+
+  router.post(
+    "/:id/reactivate",
+    authenticateGatewayUser,
+    validateParams(sessionIdParamSchema),
+    validateBody(reactivateSessionSchema),
+    controller.reactivateSession
   );
 
   return router;

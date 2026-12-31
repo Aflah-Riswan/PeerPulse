@@ -39,6 +39,10 @@ export const buildListingFilter = (input: GetSkillListingsInput): Prisma.SkillLi
     filter.pricingType = input.pricingType;
   }
 
+  if (input.excludeUserId) {
+    filter.userId = { not: input.excludeUserId };
+  }
+
   if (input.search) {
     filter.OR = [
       { topic: { contains: input.search, mode: "insensitive" } },

@@ -83,7 +83,10 @@ export class SkillListingController implements ISkillListingController {
   getSkillListings = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       const query = req.validatedQuery as GetSkillListingsInput;
-      const result = await this.getSkillListingsUseCase.execute(query);
+      const result = await this.getSkillListingsUseCase.execute({
+        ...query,
+        excludeUserId: req.user?.userId
+      });
 
       res.status(200).json({
         success: true,
