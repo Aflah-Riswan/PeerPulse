@@ -1,14 +1,17 @@
 import express, { type Express, type Request, type Response } from "express";
 import {
   myLearningsController,
+  myTeachingsController,
   skillCategoryController,
   skillListingController
 } from "./container/session.container.js";
 import type { IMyLearningsController } from "./presentation/interfaces/my-learnings.controller.interface.js";
+import type { IMyTeachingsController } from "./presentation/interfaces/my-teachings.controller.interface.js";
 import type { ISkillCategoryController } from "./presentation/interfaces/skill-category.controller.interface.js";
 import type { ISkillListingController } from "./presentation/interfaces/skill-listing.controller.interface.js";
 import { errorHandler } from "./presentation/middlewares/error.middleware.js";
 import { createMyLearningsRoutes } from "./presentation/routes/my-learnings.routes.js";
+import { createMyTeachingsRoutes } from "./presentation/routes/my-teachings.routes.js";
 import {
   createAdminSkillCategoryRoutes,
   createSkillCategoryRoutes
@@ -18,7 +21,8 @@ import { createSkillListingRoutes } from "./presentation/routes/skill-listing.ro
 export const createSessionApp = (
   listingController: ISkillListingController = skillListingController,
   categoryController: ISkillCategoryController = skillCategoryController,
-  learningsController: IMyLearningsController = myLearningsController
+  learningsController: IMyLearningsController = myLearningsController,
+  teachingsController: IMyTeachingsController = myTeachingsController
 ): Express => {
   const app = express();
 
@@ -35,6 +39,7 @@ export const createSessionApp = (
   app.use("/api/v1/sessions/listings", createSkillListingRoutes(listingController));
   app.use("/api/v1/sessions/categories", createSkillCategoryRoutes(categoryController));
   app.use("/api/v1/sessions/my-learnings", createMyLearningsRoutes(learningsController));
+  app.use("/api/v1/sessions/my-teachings", createMyTeachingsRoutes(teachingsController));
   app.use("/api/v1/admin/sessions/categories", createAdminSkillCategoryRoutes(categoryController));
 
   app.use(errorHandler);

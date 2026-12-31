@@ -25,6 +25,14 @@ export class SessionRepository
     return this.findMany({ studentId, status }, { sort: { createdAt: "desc" } }, tx);
   }
 
+  async findMentorSessionsByStatus(
+    mentorId: string,
+    status: SessionStatus,
+    tx?: TransactionContext
+  ): Promise<SessionEntity[]> {
+    return this.findMany({ mentorId, status }, { sort: { createdAt: "desc" } }, tx);
+  }
+
   protected getModel(
     db: Prisma.TransactionClient | typeof prisma
   ): PrismaModelOperations<

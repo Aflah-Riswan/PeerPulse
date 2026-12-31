@@ -15,4 +15,5 @@ export interface IReviewRepository extends IBaseRepository<
     minRating: number,
     tx?: TransactionContext
   ): Promise<ReviewEntity[]>;
+  findByMentorId(mentorId: string, tx?: TransactionContext): Promise<ReviewEntity[]>;
 }

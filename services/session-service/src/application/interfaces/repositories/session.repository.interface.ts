@@ -15,4 +15,9 @@ export interface ISessionRepository extends IBaseRepository<
     status: SessionStatus,
     tx?: TransactionContext
   ): Promise<SessionEntity[]>;
+  findMentorSessionsByStatus(
+    mentorId: string,
+    status: SessionStatus,
+    tx?: TransactionContext
+  ): Promise<SessionEntity[]>;
 }
