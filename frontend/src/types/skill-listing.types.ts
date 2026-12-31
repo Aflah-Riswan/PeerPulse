@@ -81,3 +81,15 @@ export interface CreateSkillListingPayload {
   preferredLanguage: string;
   secondaryLanguage: string;
 }
+
+export interface UpdateSkillListingPayload extends Partial<CreateSkillListingPayload> {
+  status?: "open" | "closed";
+}
+
+export interface PaginatedListingsApiResponse extends ApiResponse<SkillListingItem[]> {
+  pagination: PaginationMeta;
+}
+
+export interface DeleteListingResult {
+  id: string;
+}
