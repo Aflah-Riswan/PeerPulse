@@ -51,9 +51,29 @@ export const getStudentSessionsByStatuses = async (
   userDirectoryGateway: IUserDirectoryGateway,
   reviewRepository: IReviewRepository
 ): Promise<MySessionsListResult> => {
+  return getStudentSessionsByFilter(
+    query,
+    { status: { in: statuses } },
+    sort,
+    includeReviews,
+    sessionRepository,
+    userDirectoryGateway,
+    reviewRepository
+  );
+};
+
+export const getStudentSessionsByFilter = async (
+  query: GetMySessionsQuery,
+  extraFilter: Prisma.SessionWhereInput,
+  sort: Record<string, SortDirection>,
+  includeReviews: boolean,
+  sessionRepository: ISessionRepository,
+  userDirectoryGateway: IUserDirectoryGateway,
+  reviewRepository: IReviewRepository
+): Promise<MySessionsListResult> => {
   const filter: Prisma.SessionWhereInput = {
     studentId: query.userId,
-    status: { in: statuses }
+    ...extraFilter
   };
 
   if (query.category) {

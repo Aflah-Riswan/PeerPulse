@@ -1,0 +1,131 @@
+import type { NextFunction, Request, Response } from "express";
+import type { IAcceptSessionProposalUseCase } from "../../application/interfaces/use-cases/accept-session-proposal.use-case.interface.js";
+import type { IBookSessionUseCase } from "../../application/interfaces/use-cases/book-session.use-case.interface.js";
+import type { ICancelSessionUseCase } from "../../application/interfaces/use-cases/cancel-session.use-case.interface.js";
+import type { IOfferToTeachUseCase } from "../../application/interfaces/use-cases/offer-to-teach.use-case.interface.js";
+import type { IRejectSessionProposalUseCase } from "../../application/interfaces/use-cases/reject-session-proposal.use-case.interface.js";
+import type {
+  AcceptSessionBody,
+  BookSessionBody,
+  OfferTeachBody
+} from "../../application/types/session-booking.types.js";
+import { AppError } from "../../errors/app.error.js";
+import type { ISessionBookingController } from "../interfaces/session-booking.controller.interface.js";
+
+export class SessionBookingController implements ISessionBookingController {
+  constructor(
+    private readonly bookSessionUseCase: IBookSessionUseCase,
+    private readonly offerToTeachUseCase: IOfferToTeachUseCase,
+    private readonly acceptSessionProposalUseCase: IAcceptSessionProposalUseCase,
+    private readonly rejectSessionProposalUseCase: IRejectSessionProposalUseCase,
+    private readonly cancelSessionUseCase: ICancelSessionUseCase
+  ) {}
+
+  private getUserId(req: Request): string {
+    const userId = req.user?.userId;
+    if (!userId) {
+      throw new AppError("Authentication required. Please log in", 401);
+    }
+    return userId;
+  }
+
+  bookSession = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const { id } = req.validatedParams as { id: string };
+      const body = req.body as BookSessionBody;
+      const created = await this.bookSessionUseCase.execute({
+        ...body,
+        listingId: id,
+        studentId: this.getUserId(req)
+      });
+
+      res.status(201).json({
+        success: true,
+        message: "Session booking request sent to mentor",
+        data: created
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  offerToTeach = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const { id } = req.validatedParams as { id: string };
+      const body = req.body as OfferTeachBody;
+      const created = await this.offerToTeachUseCase.execute({
+        ...body,
+        listingId: id,
+        mentorId: this.getUserId(req)
+      });
+
+      res.status(201).json({
+        success: true,
+        message: "Teaching offer sent to student",
+        data: created
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  acceptSession = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const { id } = req.validatedParams as { id: string };
+      const body = req.body as AcceptSessionBody;
+      const updated = await this.acceptSessionProposalUseCase.execute({
+        ...body,
+        sessionId: id,
+        userId: this.getUserId(req)
+      });
+
+      res.status(200).json({
+        success: true,
+        message: "Session accepted and scheduled successfully",
+        data: updated
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  rejectSession = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const { id } = req.validatedParams as { id: string };
+      const { reason } = req.body as { reason: string };
+      const updated = await this.rejectSessionProposalUseCase.execute({
+        sessionId: id,
+        userId: this.getUserId(req),
+        reason
+      });
+
+      res.status(200).json({
+        success: true,
+        message: "Session proposal rejected",
+        data: updated
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  cancelSession = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const { id } = req.validatedParams as { id: string };
+      const { reason } = req.body as { reason?: string };
+      const updated = await this.cancelSessionUseCase.execute({
+        sessionId: id,
+        userId: this.getUserId(req),
+        reason
+      });
+
+      res.status(200).json({
+        success: true,
+        message: "Session cancelled successfully",
+        data: updated
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+}

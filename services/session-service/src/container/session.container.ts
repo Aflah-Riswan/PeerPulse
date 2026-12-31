@@ -6,9 +6,15 @@ import { DeleteMyRequestUseCase } from "../application/use-cases/learnings/delet
 import { GetMyActiveRequestsUseCase } from "../application/use-cases/learnings/get-my-active-requests.use-case.js";
 import { GetMyFavoriteMentorsUseCase } from "../application/use-cases/learnings/get-my-favorite-mentors.use-case.js";
 import { GetMyLearningSummaryUseCase } from "../application/use-cases/learnings/get-my-learning-summary.use-case.js";
+import { GetMyMentorOffersUseCase } from "../application/use-cases/learnings/get-my-mentor-offers.use-case.js";
 import { GetMyPastSessionsUseCase } from "../application/use-cases/learnings/get-my-past-sessions.use-case.js";
 import { GetMyUpcomingClassesUseCase } from "../application/use-cases/learnings/get-my-upcoming-classes.use-case.js";
 import { UpdateMyRequestUseCase } from "../application/use-cases/learnings/update-my-request.use-case.js";
+import { AcceptSessionProposalUseCase } from "../application/use-cases/sessions/accept-session-proposal.use-case.js";
+import { BookSessionUseCase } from "../application/use-cases/sessions/book-session.use-case.js";
+import { CancelSessionUseCase } from "../application/use-cases/sessions/cancel-session.use-case.js";
+import { OfferToTeachUseCase } from "../application/use-cases/sessions/offer-to-teach.use-case.js";
+import { RejectSessionProposalUseCase } from "../application/use-cases/sessions/reject-session-proposal.use-case.js";
 import { CreateLearningRequestUseCase } from "../application/use-cases/skill-listings/create-learning-request.use-case.js";
 import { CreateTeachingRequestUseCase } from "../application/use-cases/skill-listings/create-teaching-request.use-case.js";
 import { GetSkillListingByIdUseCase } from "../application/use-cases/skill-listings/get-skill-listing-by-id.use-case.js";
@@ -18,10 +24,12 @@ import { GetMyTeachingAppreciationsUseCase } from "../application/use-cases/teac
 import { GetMyTeachingOffersUseCase } from "../application/use-cases/teachings/get-my-teaching-offers.use-case.js";
 import { GetMyTeachingSummaryUseCase } from "../application/use-cases/teachings/get-my-teaching-summary.use-case.js";
 import { GetTeachingPastSessionsUseCase } from "../application/use-cases/teachings/get-teaching-past-sessions.use-case.js";
+import { GetTeachingSentOffersUseCase } from "../application/use-cases/teachings/get-teaching-sent-offers.use-case.js";
 import { GetTeachingStudentRequestsUseCase } from "../application/use-cases/teachings/get-teaching-student-requests.use-case.js";
 import { GetTeachingUpcomingClassesUseCase } from "../application/use-cases/teachings/get-teaching-upcoming-classes.use-case.js";
 import { UpdateMyTeachingOfferUseCase } from "../application/use-cases/teachings/update-my-teaching-offer.use-case.js";
 import { env } from "../infrastructure/config/env.js";
+import { runInTransaction } from "../infrastructure/database/prisma.js";
 import { esClient } from "../infrastructure/elasticsearch/elasticsearch.js";
 import { SkillListingSearchClient } from "../infrastructure/elasticsearch/skill-listing-search.client.js";
 import { UserGrpcClient } from "../infrastructure/grpc/clients/user-grpc.client.js";
@@ -31,6 +39,7 @@ import { SkillCategoryRepository } from "../infrastructure/repositories/skill-ca
 import { SkillListingRepository } from "../infrastructure/repositories/skill-listing.repository.js";
 import { MyLearningsController } from "../presentation/controllers/my-learnings.controller.js";
 import { MyTeachingsController } from "../presentation/controllers/my-teachings.controller.js";
+import { SessionBookingController } from "../presentation/controllers/session-booking.controller.js";
 import { SkillCategoryController } from "../presentation/controllers/skill-category.controller.js";
 import { SkillListingController } from "../presentation/controllers/skill-listing.controller.js";
 
@@ -116,6 +125,7 @@ const getMyFavoriteMentorsUseCase = new GetMyFavoriteMentorsUseCase(
 export const myLearningsController = new MyLearningsController(
   getMyLearningSummaryUseCase,
   getMyUpcomingClassesUseCase,
+  new GetMyMentorOffersUseCase(sessionRepository, reviewRepository, userGrpcClient),
   getMyPastSessionsUseCase,
   getMyActiveRequestsUseCase,
   updateMyRequestUseCase,
@@ -166,9 +176,38 @@ export const myTeachingsController = new MyTeachingsController(
   getMyTeachingSummaryUseCase,
   getTeachingUpcomingClassesUseCase,
   getTeachingStudentRequestsUseCase,
+  new GetTeachingSentOffersUseCase(sessionRepository, reviewRepository, userGrpcClient),
   getTeachingPastSessionsUseCase,
   getMyTeachingOffersUseCase,
   updateMyTeachingOfferUseCase,
   deleteMyTeachingOfferUseCase,
   getMyTeachingAppreciationsUseCase
+);
+
+const bookSessionUseCase = new BookSessionUseCase(
+  skillListingRepository,
+  sessionRepository,
+  userGrpcClient
+);
+const offerToTeachUseCase = new OfferToTeachUseCase(
+  skillListingRepository,
+  sessionRepository,
+  userGrpcClient
+);
+const acceptSessionProposalUseCase = new AcceptSessionProposalUseCase(
+  sessionRepository,
+  skillListingRepository,
+  userGrpcClient,
+  { run: runInTransaction },
+  skillListingSearchClient
+);
+const rejectSessionProposalUseCase = new RejectSessionProposalUseCase(sessionRepository);
+const cancelSessionUseCase = new CancelSessionUseCase(sessionRepository);
+
+export const sessionBookingController = new SessionBookingController(
+  bookSessionUseCase,
+  offerToTeachUseCase,
+  acceptSessionProposalUseCase,
+  rejectSessionProposalUseCase,
+  cancelSessionUseCase
 );

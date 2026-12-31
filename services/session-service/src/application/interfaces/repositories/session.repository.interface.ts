@@ -20,4 +20,12 @@ export interface ISessionRepository extends IBaseRepository<
     status: SessionStatus,
     tx?: TransactionContext
   ): Promise<SessionEntity[]>;
+  findConflictingSessions(
+    userIds: string[],
+    scheduledDate: string,
+    startTime: string,
+    endTime: string,
+    excludeSessionId?: string,
+    tx?: TransactionContext
+  ): Promise<SessionEntity[]>;
 }

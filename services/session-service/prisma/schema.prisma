@@ -49,6 +49,11 @@ enum SessionStatus {
   disputed
 }
 
+enum SessionInitiator {
+  student
+  mentor
+}
+
 enum DisputeStatus {
   open
   review
@@ -132,9 +137,10 @@ model Session {
   durationMinutes  Int           @default(60) @map("duration_minutes")
   pricingType      PricingType   @default(free) @map("pricing_type")
   feeAmountInr     Decimal       @default(0) @map("fee_amount_inr") @db.Decimal(10, 2)
-  escrowStatus     EscrowStatus  @default(none) @map("escrow_status")
-  status           SessionStatus @default(pending)
-  liveRoomId       String        @unique @map("live_room_id")
+  escrowStatus     EscrowStatus     @default(none) @map("escrow_status")
+  status           SessionStatus    @default(pending)
+  initiatedBy      SessionInitiator @default(student) @map("initiated_by")
+  liveRoomId       String           @unique @map("live_room_id")
   actualStartedAt  DateTime?     @map("actual_started_at")
   actualEndedAt    DateTime?     @map("actual_ended_at")
   rejectionReason  String?       @map("rejection_reason")

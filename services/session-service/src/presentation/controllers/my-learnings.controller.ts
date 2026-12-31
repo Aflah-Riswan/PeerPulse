@@ -3,6 +3,7 @@ import type { IDeleteMyRequestUseCase } from "../../application/interfaces/use-c
 import type { IGetMyActiveRequestsUseCase } from "../../application/interfaces/use-cases/get-my-active-requests.use-case.interface.js";
 import type { IGetMyFavoriteMentorsUseCase } from "../../application/interfaces/use-cases/get-my-favorite-mentors.use-case.interface.js";
 import type { IGetMyLearningSummaryUseCase } from "../../application/interfaces/use-cases/get-my-learning-summary.use-case.interface.js";
+import type { IGetMyMentorOffersUseCase } from "../../application/interfaces/use-cases/get-my-mentor-offers.use-case.interface.js";
 import type { IGetMyPastSessionsUseCase } from "../../application/interfaces/use-cases/get-my-past-sessions.use-case.interface.js";
 import type { IGetMyUpcomingClassesUseCase } from "../../application/interfaces/use-cases/get-my-upcoming-classes.use-case.interface.js";
 import type { IUpdateMyRequestUseCase } from "../../application/interfaces/use-cases/update-my-request.use-case.interface.js";
@@ -18,6 +19,7 @@ export class MyLearningsController implements IMyLearningsController {
   constructor(
     private readonly getMyLearningSummaryUseCase: IGetMyLearningSummaryUseCase,
     private readonly getMyUpcomingClassesUseCase: IGetMyUpcomingClassesUseCase,
+    private readonly getMyMentorOffersUseCase: IGetMyMentorOffersUseCase,
     private readonly getMyPastSessionsUseCase: IGetMyPastSessionsUseCase,
     private readonly getMyActiveRequestsUseCase: IGetMyActiveRequestsUseCase,
     private readonly updateMyRequestUseCase: IUpdateMyRequestUseCase,
@@ -57,6 +59,25 @@ export class MyLearningsController implements IMyLearningsController {
       res.status(200).json({
         success: true,
         message: "Upcoming classes fetched successfully",
+        data: result.items,
+        pagination: result.pagination
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  getMentorOffers = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const query = req.validatedQuery as Omit<GetMySessionsQuery, "userId">;
+      const result = await this.getMyMentorOffersUseCase.execute({
+        ...query,
+        userId: this.getUserId(req)
+      });
+
+      res.status(200).json({
+        success: true,
+        message: "Mentor teaching offers fetched successfully",
         data: result.items,
         pagination: result.pagination
       });

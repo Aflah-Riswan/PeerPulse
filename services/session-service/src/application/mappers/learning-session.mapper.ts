@@ -41,6 +41,7 @@ export const toSessionWithMentor = (
     feeAmountInr: session.feeAmountInr,
     escrowStatus: session.escrowStatus,
     status: session.status,
+    initiatedBy: session.initiatedBy,
     liveRoomId: session.liveRoomId,
     actualStartedAt: session.actualStartedAt,
     actualEndedAt: session.actualEndedAt,

@@ -4,6 +4,7 @@ import type { IGetMyTeachingAppreciationsUseCase } from "../../application/inter
 import type { IGetMyTeachingOffersUseCase } from "../../application/interfaces/use-cases/get-my-teaching-offers.use-case.interface.js";
 import type { IGetMyTeachingSummaryUseCase } from "../../application/interfaces/use-cases/get-my-teaching-summary.use-case.interface.js";
 import type { IGetTeachingPastSessionsUseCase } from "../../application/interfaces/use-cases/get-teaching-past-sessions.use-case.interface.js";
+import type { IGetTeachingSentOffersUseCase } from "../../application/interfaces/use-cases/get-teaching-sent-offers.use-case.interface.js";
 import type { IGetTeachingStudentRequestsUseCase } from "../../application/interfaces/use-cases/get-teaching-student-requests.use-case.interface.js";
 import type { IGetTeachingUpcomingClassesUseCase } from "../../application/interfaces/use-cases/get-teaching-upcoming-classes.use-case.interface.js";
 import type { IUpdateMyTeachingOfferUseCase } from "../../application/interfaces/use-cases/update-my-teaching-offer.use-case.interface.js";
@@ -21,6 +22,7 @@ export class MyTeachingsController implements IMyTeachingsController {
     private readonly getMyTeachingSummaryUseCase: IGetMyTeachingSummaryUseCase,
     private readonly getTeachingUpcomingClassesUseCase: IGetTeachingUpcomingClassesUseCase,
     private readonly getTeachingStudentRequestsUseCase: IGetTeachingStudentRequestsUseCase,
+    private readonly getTeachingSentOffersUseCase: IGetTeachingSentOffersUseCase,
     private readonly getTeachingPastSessionsUseCase: IGetTeachingPastSessionsUseCase,
     private readonly getMyTeachingOffersUseCase: IGetMyTeachingOffersUseCase,
     private readonly updateMyTeachingOfferUseCase: IUpdateMyTeachingOfferUseCase,
@@ -79,6 +81,25 @@ export class MyTeachingsController implements IMyTeachingsController {
       res.status(200).json({
         success: true,
         message: "Student session requests fetched successfully",
+        data: result.items,
+        pagination: result.pagination
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  getSentOffers = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const query = req.validatedQuery as Omit<GetTeachingSessionsQuery, "userId">;
+      const result = await this.getTeachingSentOffersUseCase.execute({
+        ...query,
+        userId: this.getUserId(req)
+      });
+
+      res.status(200).json({
+        success: true,
+        message: "Sent teaching offers fetched successfully",
         data: result.items,
         pagination: result.pagination
       });
