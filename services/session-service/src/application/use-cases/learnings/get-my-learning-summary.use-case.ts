@@ -6,17 +6,26 @@ export class GetMyLearningSummaryUseCase implements IGetMyLearningSummaryUseCase
   constructor(private readonly sessionRepository: ISessionRepository) {}
 
   async execute(userId: string): Promise<MyLearningSummary> {
-    const [completedSessions, upcomingClassesCount, pastSessionsCount] = await Promise.all([
-      this.sessionRepository.findStudentSessionsByStatus(userId, "completed"),
-      this.sessionRepository.count({
-        studentId: userId,
-        status: { in: ["pending", "scheduled", "live"] }
-      }),
-      this.sessionRepository.count({
-        studentId: userId,
-        status: { in: ["completed", "cancelled", "rejected", "disputed"] }
-      })
-    ]);
+    const [completedSessions, upcomingClassesCount, pendingMentorOffersCount, pastSessionsCount] =
+      await Promise.all([
+        this.sessionRepository.findStudentSessionsByStatus(userId, "completed"),
+        this.sessionRepository.count({
+          studentId: userId,
+          OR: [
+            { status: { in: ["scheduled", "live"] } },
+            { status: "pending", initiatedBy: "student" }
+          ]
+        }),
+        this.sessionRepository.count({
+          studentId: userId,
+          status: "pending",
+          initiatedBy: "mentor"
+        }),
+        this.sessionRepository.count({
+          studentId: userId,
+          status: { in: ["completed", "cancelled", "rejected", "disputed"] }
+        })
+      ]);
 
     const totalMinutes = completedSessions.reduce((sum, item) => sum + item.durationMinutes, 0);
     const hoursLearned = Math.round((totalMinutes / 60) * 10) / 10;
@@ -32,6 +41,7 @@ export class GetMyLearningSummaryUseCase implements IGetMyLearningSummaryUseCase
       exploredCategories: exploredCategories.slice(0, 4),
       averageAiScore: null,
       upcomingClassesCount,
+      pendingMentorOffersCount,
       pastSessionsCount
     };
   }

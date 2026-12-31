@@ -2,6 +2,7 @@ import type {
   AssignedAiTopic,
   EscrowStatus,
   PricingType,
+  SessionInitiator,
   SessionStatus,
   SkillLevel,
   SkillListingStatus
@@ -18,6 +19,7 @@ export interface MyTeachingSummary {
   totalReviewsCount: number;
   walletEarningsInr: number;
   pendingRequestsCount: number;
+  sentOffersCount: number;
   upcomingClassesCount: number;
   pastSessionsCount: number;
 }
@@ -47,6 +49,7 @@ export interface TeachingSessionItem {
   feeAmountInr: number;
   escrowStatus: EscrowStatus;
   status: SessionStatus;
+  initiatedBy: SessionInitiator;
   liveRoomId: string;
   actualStartedAt: Date | null;
   actualEndedAt: Date | null;

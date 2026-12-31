@@ -27,6 +27,12 @@ export const createMyTeachingsRoutes = (controller: IMyTeachingsController): Rou
     controller.getStudentRequests
   );
   router.get(
+    "/sent-offers",
+    authenticateGatewayUser,
+    validateQuery(getTeachingSessionsQuerySchema),
+    controller.getSentOffers
+  );
+  router.get(
     "/past",
     authenticateGatewayUser,
     validateQuery(getTeachingSessionsQuerySchema),

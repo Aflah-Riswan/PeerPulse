@@ -6,7 +6,7 @@ import type {
   GetTeachingSessionsQuery,
   TeachingSessionsListResult
 } from "../../types/my-teachings.types.js";
-import { getMentorSessionsByStatuses } from "./teaching-session.helper.js";
+import { getMentorSessionsByFilter } from "./teaching-session.helper.js";
 
 export class GetTeachingStudentRequestsUseCase implements IGetTeachingStudentRequestsUseCase {
   constructor(
@@ -16,9 +16,9 @@ export class GetTeachingStudentRequestsUseCase implements IGetTeachingStudentReq
   ) {}
 
   async execute(query: GetTeachingSessionsQuery): Promise<TeachingSessionsListResult> {
-    return getMentorSessionsByStatuses(
+    return getMentorSessionsByFilter(
       query,
-      ["pending"],
+      { status: "pending", initiatedBy: "student" },
       { scheduledDate: "asc" },
       false,
       this.sessionRepository,

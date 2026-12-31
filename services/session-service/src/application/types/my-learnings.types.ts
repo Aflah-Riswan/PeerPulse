@@ -2,6 +2,7 @@ import type {
   AssignedAiTopic,
   EscrowStatus,
   PricingType,
+  SessionInitiator,
   SessionStatus,
   SkillLevel,
   SkillListingStatus
@@ -16,6 +17,7 @@ export interface MyLearningSummary {
   exploredCategories: string[];
   averageAiScore: number | null;
   upcomingClassesCount: number;
+  pendingMentorOffersCount: number;
   pastSessionsCount: number;
 }
 
@@ -52,6 +54,7 @@ export interface LearningSessionItem {
   feeAmountInr: number;
   escrowStatus: EscrowStatus;
   status: SessionStatus;
+  initiatedBy: SessionInitiator;
   liveRoomId: string;
   actualStartedAt: Date | null;
   actualEndedAt: Date | null;

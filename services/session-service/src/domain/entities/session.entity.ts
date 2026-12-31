@@ -2,6 +2,7 @@ import type {
   AssignedAiTopic,
   EscrowStatus,
   PricingType,
+  SessionInitiator,
   SessionStatus
 } from "../types/session-domain.types.js";
 
@@ -27,6 +28,7 @@ export interface SessionEntity {
   feeAmountInr: number;
   escrowStatus: EscrowStatus;
   status: SessionStatus;
+  initiatedBy: SessionInitiator;
   liveRoomId: string;
   actualStartedAt: Date | null;
   actualEndedAt: Date | null;

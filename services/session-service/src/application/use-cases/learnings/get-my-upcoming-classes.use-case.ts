@@ -3,7 +3,7 @@ import type { IReviewRepository } from "../../interfaces/repositories/review.rep
 import type { ISessionRepository } from "../../interfaces/repositories/session.repository.interface.js";
 import type { IGetMyUpcomingClassesUseCase } from "../../interfaces/use-cases/get-my-upcoming-classes.use-case.interface.js";
 import type { GetMySessionsQuery, MySessionsListResult } from "../../types/my-learnings.types.js";
-import { getStudentSessionsByStatuses } from "./learning-session.helper.js";
+import { getStudentSessionsByFilter } from "./learning-session.helper.js";
 
 export class GetMyUpcomingClassesUseCase implements IGetMyUpcomingClassesUseCase {
   constructor(
@@ -13,9 +13,14 @@ export class GetMyUpcomingClassesUseCase implements IGetMyUpcomingClassesUseCase
   ) {}
 
   async execute(query: GetMySessionsQuery): Promise<MySessionsListResult> {
-    return getStudentSessionsByStatuses(
+    return getStudentSessionsByFilter(
       query,
-      ["pending", "scheduled", "live"],
+      {
+        OR: [
+          { status: { in: ["scheduled", "live"] } },
+          { status: "pending", initiatedBy: "student" }
+        ]
+      },
       { scheduledDate: "asc" },
       false,
       this.sessionRepository,

@@ -17,6 +17,7 @@ export class GetMyTeachingSummaryUseCase implements IGetMyTeachingSummaryUseCase
     const [
       completedSessions,
       pendingRequestsCount,
+      sentOffersCount,
       upcomingClassesCount,
       pastSessionsCount,
       reviews,
@@ -25,7 +26,13 @@ export class GetMyTeachingSummaryUseCase implements IGetMyTeachingSummaryUseCase
       this.sessionRepository.findMentorSessionsByStatus(userId, "completed"),
       this.sessionRepository.count({
         mentorId: userId,
-        status: "pending"
+        status: "pending",
+        initiatedBy: "student"
+      }),
+      this.sessionRepository.count({
+        mentorId: userId,
+        status: "pending",
+        initiatedBy: "mentor"
       }),
       this.sessionRepository.count({
         mentorId: userId,
@@ -64,6 +71,7 @@ export class GetMyTeachingSummaryUseCase implements IGetMyTeachingSummaryUseCase
       totalReviewsCount,
       walletEarningsInr: Math.round(releasedEarnings * 100) / 100,
       pendingRequestsCount,
+      sentOffersCount,
       upcomingClassesCount,
       pastSessionsCount
     };

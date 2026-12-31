@@ -33,6 +33,33 @@ export class SessionRepository
     return this.findMany({ mentorId, status }, { sort: { createdAt: "desc" } }, tx);
   }
 
+  async findConflictingSessions(
+    userIds: string[],
+    scheduledDate: string,
+    startTime: string,
+    endTime: string,
+    excludeSessionId?: string,
+    tx?: TransactionContext
+  ): Promise<SessionEntity[]> {
+    const validUserIds = userIds.filter(Boolean);
+    if (validUserIds.length === 0) {
+      return [];
+    }
+
+    return this.findMany(
+      {
+        scheduledDate,
+        status: { in: ["scheduled", "live"] },
+        OR: [{ studentId: { in: validUserIds } }, { mentorId: { in: validUserIds } }],
+        startTime: { lt: endTime },
+        endTime: { gt: startTime },
+        ...(excludeSessionId ? { id: { not: excludeSessionId } } : {})
+      },
+      undefined,
+      tx
+    );
+  }
+
   protected getModel(
     db: Prisma.TransactionClient | typeof prisma
   ): PrismaModelOperations<
@@ -67,6 +94,7 @@ export class SessionRepository
       feeAmountInr: Number(row.feeAmountInr),
       escrowStatus: row.escrowStatus,
       status: row.status,
+      initiatedBy: row.initiatedBy,
       liveRoomId: row.liveRoomId,
       actualStartedAt: row.actualStartedAt,
       actualEndedAt: row.actualEndedAt,

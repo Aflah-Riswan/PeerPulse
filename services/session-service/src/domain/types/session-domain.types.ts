@@ -6,6 +6,7 @@ export type CategoryStatus = "active" | "inactive";
 export type EscrowStatus = "none" | "held" | "released" | "refunded" | "disputed";
 export type SessionStatus =
   "pending" | "scheduled" | "live" | "completed" | "rejected" | "cancelled" | "disputed";
+export type SessionInitiator = "student" | "mentor";
 
 export interface AssignedAiTopic {
   topic: string;

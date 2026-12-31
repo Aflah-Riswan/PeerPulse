@@ -1,0 +1,9 @@
+import type { NextFunction, Request, Response } from "express";
+
+export interface ISessionBookingController {
+  bookSession(req: Request, res: Response, next: NextFunction): Promise<void>;
+  offerToTeach(req: Request, res: Response, next: NextFunction): Promise<void>;
+  acceptSession(req: Request, res: Response, next: NextFunction): Promise<void>;
+  rejectSession(req: Request, res: Response, next: NextFunction): Promise<void>;
+  cancelSession(req: Request, res: Response, next: NextFunction): Promise<void>;
+}

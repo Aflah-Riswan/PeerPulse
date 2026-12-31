@@ -20,6 +20,12 @@ export const createMyLearningsRoutes = (controller: IMyLearningsController): Rou
     controller.getUpcomingClasses
   );
   router.get(
+    "/mentor-offers",
+    authenticateGatewayUser,
+    validateQuery(getMySessionsQuerySchema),
+    controller.getMentorOffers
+  );
+  router.get(
     "/past",
     authenticateGatewayUser,
     validateQuery(getMySessionsQuerySchema),
