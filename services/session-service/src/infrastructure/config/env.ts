@@ -9,5 +9,6 @@ export const env = {
   ),
   GATEWAY_INTERNAL_SECRET: process.env.GATEWAY_INTERNAL_SECRET ?? "",
   USER_SERVICE_GRPC_URL: String(process.env.USER_SERVICE_GRPC_URL ?? "127.0.0.1:50051"),
-  GRPC_TIMEOUT_MS: Number(process.env.GRPC_TIMEOUT_MS || 5000)
+  GRPC_TIMEOUT_MS: Number(process.env.GRPC_TIMEOUT_MS || 5000),
+  ELASTICSEARCH_URL: String(process.env.ELASTICSEARCH_URL ?? "http://localhost:9200")
 };

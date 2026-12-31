@@ -97,9 +97,12 @@ services:
       - GRPC_PORT=50052
       - DATABASE_URL=postgresql://peerpulse:peerpulse@postgres:5432/peerpulse_session_service?schema=public
       - USER_SERVICE_GRPC_URL=user-service:50051
+      - ELASTICSEARCH_URL=http://elasticsearch:9200
     depends_on:
       postgres:
         condition: service_healthy
+      elasticsearch:
+        condition: service_started
       user-service:
         condition: service_started
     networks:

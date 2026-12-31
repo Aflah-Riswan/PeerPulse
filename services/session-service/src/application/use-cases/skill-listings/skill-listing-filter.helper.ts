@@ -1,8 +1,9 @@
 import type { Prisma } from "@prisma/client";
 import type { SkillListingEntity } from "../../../domain/entities/skill-listing.entity.js";
+import type { ISkillListingSearchGateway } from "../../interfaces/gateways/skill-listing-search.gateway.interface.js";
 import type { IUserDirectoryGateway } from "../../interfaces/gateways/user-directory.gateway.interface.js";
 import { toListingWithCreator } from "../../mappers/skill-listing.mapper.js";
-import type { SortDirection } from "../../types/base-repository.types.js";
+import type { PaginationMeta, SortDirection } from "../../types/base-repository.types.js";
 import type {
   GetSkillListingsInput,
   ListingSortOption,
@@ -68,4 +69,44 @@ export const addCreatorsToListings = async (
   );
 
   return listings.map((listing) => toListingWithCreator(listing, creatorById));
+};
+
+export const buildPaginationMeta = (page: number, limit: number, total: number): PaginationMeta => {
+  const totalPages = Math.max(1, Math.ceil(total / limit));
+  return {
+    page,
+    limit,
+    total,
+    totalPages,
+    hasNextPage: page < totalPages,
+    hasPrevPage: page > 1
+  };
+};
+
+export const syncListingToSearchSafe = async (
+  listing: SkillListingEntity,
+  searchGateway?: ISkillListingSearchGateway
+): Promise<void> => {
+  if (!searchGateway) {
+    return;
+  }
+  try {
+    await searchGateway.indexListing(listing);
+  } catch (error) {
+    console.warn("Failed to sync skill listing to Elasticsearch:", error);
+  }
+};
+
+export const removeListingFromSearchSafe = async (
+  listingId: string,
+  searchGateway?: ISkillListingSearchGateway
+): Promise<void> => {
+  if (!searchGateway) {
+    return;
+  }
+  try {
+    await searchGateway.deleteListing(listingId);
+  } catch (error) {
+    console.warn("Failed to remove skill listing from Elasticsearch:", error);
+  }
 };
