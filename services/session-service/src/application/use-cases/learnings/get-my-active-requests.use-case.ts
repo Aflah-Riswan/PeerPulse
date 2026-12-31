@@ -1,9 +1,8 @@
-import type { Prisma } from "@prisma/client";
 import type { IUserDirectoryGateway } from "../../interfaces/gateways/user-directory.gateway.interface.js";
 import type { ISkillListingRepository } from "../../interfaces/repositories/skill-listing.repository.interface.js";
 import type { IGetMyActiveRequestsUseCase } from "../../interfaces/use-cases/get-my-active-requests.use-case.interface.js";
 import type { GetMyRequestsQuery, MyRequestsListResult } from "../../types/my-learnings.types.js";
-import { addCreatorsToListings } from "../skill-listings/skill-listing-filter.helper.js";
+import { getOwnListingsByType } from "../skill-listings/manage-own-listing.helper.js";
 
 export class GetMyActiveRequestsUseCase implements IGetMyActiveRequestsUseCase {
   constructor(
@@ -12,25 +11,14 @@ export class GetMyActiveRequestsUseCase implements IGetMyActiveRequestsUseCase {
   ) {}
 
   async execute(query: GetMyRequestsQuery): Promise<MyRequestsListResult> {
-    const filter: Prisma.SkillListingWhereInput = {
-      userId: query.userId,
-      type: "learn",
-      status: query.status ? query.status : { in: ["open", "closed"] }
-    };
-
-    const result = await this.skillListingRepository.findPaginated(
-      filter,
+    return getOwnListingsByType(
+      query.userId,
+      "learn",
+      query.status,
       query.page,
       query.limit,
-      {
-        createdAt: "desc"
-      }
+      this.skillListingRepository,
+      this.userDirectoryGateway
     );
-    const items = await addCreatorsToListings(result.items, this.userDirectoryGateway);
-
-    return {
-      items,
-      pagination: result.pagination
-    };
   }
 }

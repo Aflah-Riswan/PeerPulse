@@ -13,6 +13,14 @@ import { CreateLearningRequestUseCase } from "../application/use-cases/skill-lis
 import { CreateTeachingRequestUseCase } from "../application/use-cases/skill-listings/create-teaching-request.use-case.js";
 import { GetSkillListingByIdUseCase } from "../application/use-cases/skill-listings/get-skill-listing-by-id.use-case.js";
 import { GetSkillListingsUseCase } from "../application/use-cases/skill-listings/get-skill-listings.use-case.js";
+import { DeleteMyTeachingOfferUseCase } from "../application/use-cases/teachings/delete-my-teaching-offer.use-case.js";
+import { GetMyTeachingAppreciationsUseCase } from "../application/use-cases/teachings/get-my-teaching-appreciations.use-case.js";
+import { GetMyTeachingOffersUseCase } from "../application/use-cases/teachings/get-my-teaching-offers.use-case.js";
+import { GetMyTeachingSummaryUseCase } from "../application/use-cases/teachings/get-my-teaching-summary.use-case.js";
+import { GetTeachingPastSessionsUseCase } from "../application/use-cases/teachings/get-teaching-past-sessions.use-case.js";
+import { GetTeachingStudentRequestsUseCase } from "../application/use-cases/teachings/get-teaching-student-requests.use-case.js";
+import { GetTeachingUpcomingClassesUseCase } from "../application/use-cases/teachings/get-teaching-upcoming-classes.use-case.js";
+import { UpdateMyTeachingOfferUseCase } from "../application/use-cases/teachings/update-my-teaching-offer.use-case.js";
 import { env } from "../infrastructure/config/env.js";
 import { UserGrpcClient } from "../infrastructure/grpc/clients/user-grpc.client.js";
 import { ReviewRepository } from "../infrastructure/repositories/review.repository.js";
@@ -20,6 +28,7 @@ import { SessionRepository } from "../infrastructure/repositories/session.reposi
 import { SkillCategoryRepository } from "../infrastructure/repositories/skill-category.repository.js";
 import { SkillListingRepository } from "../infrastructure/repositories/skill-listing.repository.js";
 import { MyLearningsController } from "../presentation/controllers/my-learnings.controller.js";
+import { MyTeachingsController } from "../presentation/controllers/my-teachings.controller.js";
 import { SkillCategoryController } from "../presentation/controllers/skill-category.controller.js";
 import { SkillListingController } from "../presentation/controllers/skill-listing.controller.js";
 
@@ -99,4 +108,50 @@ export const myLearningsController = new MyLearningsController(
   updateMyRequestUseCase,
   deleteMyRequestUseCase,
   getMyFavoriteMentorsUseCase
+);
+
+const getMyTeachingSummaryUseCase = new GetMyTeachingSummaryUseCase(
+  sessionRepository,
+  reviewRepository,
+  userGrpcClient
+);
+const getTeachingUpcomingClassesUseCase = new GetTeachingUpcomingClassesUseCase(
+  sessionRepository,
+  reviewRepository,
+  userGrpcClient
+);
+const getTeachingStudentRequestsUseCase = new GetTeachingStudentRequestsUseCase(
+  sessionRepository,
+  reviewRepository,
+  userGrpcClient
+);
+const getTeachingPastSessionsUseCase = new GetTeachingPastSessionsUseCase(
+  sessionRepository,
+  reviewRepository,
+  userGrpcClient
+);
+const getMyTeachingOffersUseCase = new GetMyTeachingOffersUseCase(
+  skillListingRepository,
+  userGrpcClient
+);
+const updateMyTeachingOfferUseCase = new UpdateMyTeachingOfferUseCase(
+  skillListingRepository,
+  skillCategoryRepository,
+  userGrpcClient
+);
+const deleteMyTeachingOfferUseCase = new DeleteMyTeachingOfferUseCase(skillListingRepository);
+const getMyTeachingAppreciationsUseCase = new GetMyTeachingAppreciationsUseCase(
+  reviewRepository,
+  userGrpcClient
+);
+
+export const myTeachingsController = new MyTeachingsController(
+  getMyTeachingSummaryUseCase,
+  getTeachingUpcomingClassesUseCase,
+  getTeachingStudentRequestsUseCase,
+  getTeachingPastSessionsUseCase,
+  getMyTeachingOffersUseCase,
+  updateMyTeachingOfferUseCase,
+  deleteMyTeachingOfferUseCase,
+  getMyTeachingAppreciationsUseCase
 );

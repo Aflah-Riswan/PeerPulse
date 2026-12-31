@@ -34,6 +34,10 @@ export class ReviewRepository
     );
   }
 
+  async findByMentorId(mentorId: string, tx?: TransactionContext): Promise<ReviewEntity[]> {
+    return this.findMany({ mentorId }, { sort: { createdAt: "desc" } }, tx);
+  }
+
   protected getModel(
     db: Prisma.TransactionClient | typeof prisma
   ): PrismaModelOperations<
