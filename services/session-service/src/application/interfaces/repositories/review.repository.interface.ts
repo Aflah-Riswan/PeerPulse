@@ -1,0 +1,13 @@
+import type { Prisma } from "@prisma/client";
+import type { ReviewEntity } from "../../../domain/entities/review.entity.js";
+import type { TransactionContext } from "../../types/base-repository.types.js";
+import type { IBaseRepository } from "./base.repository.interface.js";
+
+export interface IReviewRepository extends IBaseRepository<
+  ReviewEntity,
+  Prisma.ReviewUncheckedCreateInput,
+  Prisma.ReviewUncheckedUpdateInput,
+  Prisma.ReviewWhereInput
+> {
+  findBySessionId(sessionId: string, tx?: TransactionContext): Promise<ReviewEntity | null>;
+}
