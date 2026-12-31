@@ -2,19 +2,31 @@ import { CreateSkillCategoryUseCase } from "../application/use-cases/categories/
 import { DeleteSkillCategoryUseCase } from "../application/use-cases/categories/delete-skill-category.use-case.js";
 import { GetSkillCategoriesUseCase } from "../application/use-cases/categories/get-skill-categories.use-case.js";
 import { UpdateSkillCategoryUseCase } from "../application/use-cases/categories/update-skill-category.use-case.js";
+import { DeleteMyRequestUseCase } from "../application/use-cases/learnings/delete-my-request.use-case.js";
+import { GetMyActiveRequestsUseCase } from "../application/use-cases/learnings/get-my-active-requests.use-case.js";
+import { GetMyFavoriteMentorsUseCase } from "../application/use-cases/learnings/get-my-favorite-mentors.use-case.js";
+import { GetMyLearningSummaryUseCase } from "../application/use-cases/learnings/get-my-learning-summary.use-case.js";
+import { GetMyPastSessionsUseCase } from "../application/use-cases/learnings/get-my-past-sessions.use-case.js";
+import { GetMyUpcomingClassesUseCase } from "../application/use-cases/learnings/get-my-upcoming-classes.use-case.js";
+import { UpdateMyRequestUseCase } from "../application/use-cases/learnings/update-my-request.use-case.js";
 import { CreateLearningRequestUseCase } from "../application/use-cases/skill-listings/create-learning-request.use-case.js";
 import { CreateTeachingRequestUseCase } from "../application/use-cases/skill-listings/create-teaching-request.use-case.js";
 import { GetSkillListingByIdUseCase } from "../application/use-cases/skill-listings/get-skill-listing-by-id.use-case.js";
 import { GetSkillListingsUseCase } from "../application/use-cases/skill-listings/get-skill-listings.use-case.js";
 import { env } from "../infrastructure/config/env.js";
 import { UserGrpcClient } from "../infrastructure/grpc/clients/user-grpc.client.js";
+import { ReviewRepository } from "../infrastructure/repositories/review.repository.js";
+import { SessionRepository } from "../infrastructure/repositories/session.repository.js";
 import { SkillCategoryRepository } from "../infrastructure/repositories/skill-category.repository.js";
 import { SkillListingRepository } from "../infrastructure/repositories/skill-listing.repository.js";
+import { MyLearningsController } from "../presentation/controllers/my-learnings.controller.js";
 import { SkillCategoryController } from "../presentation/controllers/skill-category.controller.js";
 import { SkillListingController } from "../presentation/controllers/skill-listing.controller.js";
 
 export const skillListingRepository = new SkillListingRepository();
 export const skillCategoryRepository = new SkillCategoryRepository();
+export const sessionRepository = new SessionRepository();
+export const reviewRepository = new ReviewRepository();
 export const userGrpcClient = new UserGrpcClient(env.USER_SERVICE_GRPC_URL, env.GRPC_TIMEOUT_MS);
 
 const createLearningRequestUseCase = new CreateLearningRequestUseCase(
@@ -50,4 +62,41 @@ export const skillCategoryController = new SkillCategoryController(
   createSkillCategoryUseCase,
   updateSkillCategoryUseCase,
   deleteSkillCategoryUseCase
+);
+
+const getMyLearningSummaryUseCase = new GetMyLearningSummaryUseCase(sessionRepository);
+const getMyUpcomingClassesUseCase = new GetMyUpcomingClassesUseCase(
+  sessionRepository,
+  reviewRepository,
+  userGrpcClient
+);
+const getMyPastSessionsUseCase = new GetMyPastSessionsUseCase(
+  sessionRepository,
+  reviewRepository,
+  userGrpcClient
+);
+const getMyActiveRequestsUseCase = new GetMyActiveRequestsUseCase(
+  skillListingRepository,
+  userGrpcClient
+);
+const updateMyRequestUseCase = new UpdateMyRequestUseCase(
+  skillListingRepository,
+  skillCategoryRepository,
+  userGrpcClient
+);
+const deleteMyRequestUseCase = new DeleteMyRequestUseCase(skillListingRepository);
+const getMyFavoriteMentorsUseCase = new GetMyFavoriteMentorsUseCase(
+  reviewRepository,
+  sessionRepository,
+  userGrpcClient
+);
+
+export const myLearningsController = new MyLearningsController(
+  getMyLearningSummaryUseCase,
+  getMyUpcomingClassesUseCase,
+  getMyPastSessionsUseCase,
+  getMyActiveRequestsUseCase,
+  updateMyRequestUseCase,
+  deleteMyRequestUseCase,
+  getMyFavoriteMentorsUseCase
 );

@@ -1,0 +1,56 @@
+import type { ReviewEntity } from "../../domain/entities/review.entity.js";
+import type { SessionEntity } from "../../domain/entities/session.entity.js";
+import type { LearningSessionItem, SessionReviewSummary } from "../types/my-learnings.types.js";
+import type { UserProfileSummary } from "../types/user-directory.types.js";
+import { defaultCreatorInfo, toCreatorInfo } from "./skill-listing.mapper.js";
+
+const toReviewSummary = (review?: ReviewEntity): SessionReviewSummary | null => {
+  if (!review) return null;
+  return {
+    id: review.id,
+    rating: review.rating,
+    compliments: review.compliments,
+    comment: review.comment,
+    createdAt: review.createdAt
+  };
+};
+
+export const toSessionWithMentor = (
+  session: SessionEntity,
+  mentorById: Map<string, UserProfileSummary>,
+  reviewBySessionId: Map<string, ReviewEntity>
+): LearningSessionItem => {
+  const mentor = mentorById.get(session.mentorId);
+  const review = reviewBySessionId.get(session.id);
+
+  return {
+    id: session.id,
+    studentId: session.studentId,
+    mentorId: session.mentorId,
+    listingId: session.listingId,
+    recordingUrl: session.recordingUrl,
+    topic: session.topic,
+    category: session.category,
+    studentNote: session.studentNote,
+    scheduledDate: session.scheduledDate,
+    timeSlot: session.timeSlot,
+    startTime: session.startTime,
+    endTime: session.endTime,
+    durationMinutes: session.durationMinutes,
+    pricingType: session.pricingType,
+    feeAmountInr: session.feeAmountInr,
+    escrowStatus: session.escrowStatus,
+    status: session.status,
+    liveRoomId: session.liveRoomId,
+    actualStartedAt: session.actualStartedAt,
+    actualEndedAt: session.actualEndedAt,
+    rejectionReason: session.rejectionReason,
+    sessionNotes: session.sessionNotes,
+    assignedAiTopics: session.assignedAiTopics,
+    hasReviewed: session.hasReviewed,
+    createdAt: session.createdAt,
+    updatedAt: session.updatedAt,
+    mentor: mentor ? toCreatorInfo(mentor) : defaultCreatorInfo(session.mentorId),
+    review: toReviewSummary(review)
+  };
+};
