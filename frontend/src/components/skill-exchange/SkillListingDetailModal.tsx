@@ -86,11 +86,9 @@ export const SkillListingDetailModal = ({ listingId, onClose }: SkillListingDeta
 
               <div>
                 <h3 className="text-xl font-extrabold text-slate-900">{listing.topic}</h3>
-                {listing.skillName && (
-                  <p className="mt-1 text-xs font-semibold text-indigo-600">
-                    Skill: {listing.skillName} • Urgency: {listing.urgency}
-                  </p>
-                )}
+                <p className="mt-1 text-xs font-semibold text-indigo-600">
+                  Urgency: {listing.urgency || "Flexible"}
+                </p>
               </div>
 
               <div className="rounded-xl border border-slate-100 bg-slate-50/70 p-4">

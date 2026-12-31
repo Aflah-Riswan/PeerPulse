@@ -22,6 +22,7 @@ import { AdminUsersPage } from "./pages/admin/AdminUsersPage";
 import { AdminProtectedRoutes } from "./components/guards/AdminProtectedRoutes";
 import { AdminUserDetailsPage } from "./pages/admin/AdminUserDetailsPage";
 import { AdminProfilePage } from "./pages/admin/AdminProfilePage";
+import { AdminSettingsPage } from "./pages/admin/AdminSettingsPage";
 
 export function App() {
   const dispatch = useAppDispatch();
@@ -83,6 +84,7 @@ export function App() {
           <Route path={ROUTES.ADMIN_DASHBOARD} element={<AdminDashboardPage />} />
           <Route path={ROUTES.ADMIN_USER} element={<AdminUsersPage />} />
           <Route path={ROUTES.ADMIN_USER_DETAILS} element={<AdminUserDetailsPage/>} />
+          <Route path={ROUTES.ADMIN_SETTINGS} element={<AdminSettingsPage />} />
           <Route path={ROUTES.ADMIN_PROFILE} element={<AdminProfilePage />} />
         </Route>
 

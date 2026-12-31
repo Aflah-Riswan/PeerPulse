@@ -29,8 +29,11 @@ export const API_ENDPOINTS = {
     USER_MODERATION: (id: string) => `/admin/users/${id}/moderation`,
     USER_CREDENTIAL_REVIEW: (userId: string, credentialId: string) =>
       `/admin/users/${userId}/credentials/${credentialId}`,
+    SESSION_CATEGORIES: "/admin/sessions/categories",
+    SESSION_CATEGORY_BY_ID: (id: string) => `/admin/sessions/categories/${id}`,
   },
   SESSIONS: {
+    CATEGORIES: "/sessions/categories",
     LISTINGS: "/sessions/listings",
     LISTING_BY_ID: (id: string) => `/sessions/listings/${id}`,
     CREATE_LEARNING_REQUEST: "/sessions/listings/learning-requests",

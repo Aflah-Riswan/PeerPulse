@@ -12,5 +12,6 @@ export const ROUTES = {
   ADMIN_DASHBOARD: "/admin/dashboard",
   ADMIN_USER: "/admin/users",
   ADMIN_USER_DETAILS: "/admin/users/:id",
+  ADMIN_SETTINGS: "/admin/settings",
   ADMIN_PROFILE: "/admin/profile",
 } as const;

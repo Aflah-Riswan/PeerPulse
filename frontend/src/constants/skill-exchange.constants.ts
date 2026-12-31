@@ -1,6 +1,7 @@
 import type { ListingSortOption, PricingType, SkillLevel } from "../types/skill-listing.types";
 
 export const SKILL_EXCHANGE_CREATED_EVENT = "peerpulse:skill-listing-created";
+export const SKILL_CATEGORIES_UPDATED_EVENT = "peerpulse:skill-categories-updated";
 
 export const SKILL_EXCHANGE_CATEGORIES = [
   "React",
