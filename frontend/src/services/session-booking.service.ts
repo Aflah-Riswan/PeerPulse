@@ -3,6 +3,8 @@ import type {
   AcceptSessionPayload,
   BookSessionPayload,
   OfferTeachPayload,
+  ReactivateSessionPayload,
+  ReactivateSessionResult,
   SessionProposalDetails,
 } from "../types/my-learnings.types";
 import type { ApiResponse } from "../types/user.types";
@@ -69,6 +71,20 @@ export const sessionBookingService = {
     );
     if (!data.data) {
       throw new Error(data.message || "Failed to cancel session");
+    }
+    return data.data;
+  },
+
+  async reactivateSession(
+    sessionId: string,
+    payload: ReactivateSessionPayload,
+  ): Promise<ReactivateSessionResult> {
+    const { data } = await apiClient.post<ApiResponse<ReactivateSessionResult>>(
+      API_ENDPOINTS.SESSIONS.REACTIVATE_SESSION(sessionId),
+      payload,
+    );
+    if (!data.data) {
+      throw new Error(data.message || "Failed to reactivate cancelled session");
     }
     return data.data;
   },

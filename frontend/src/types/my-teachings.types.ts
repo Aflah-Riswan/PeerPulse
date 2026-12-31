@@ -1,6 +1,10 @@
 import type { PaginationMeta } from "./common.types";
 import type { BaseSessionItem } from "./my-learnings.types";
-import type { SkillListingCreatorInfo } from "./skill-listing.types";
+import type {
+  SkillListingCreatorInfo,
+  SkillListingStatus,
+  SkillListingType,
+} from "./skill-listing.types";
 import type { ApiResponse } from "./user.types";
 
 export interface MyTeachingSummary {
@@ -18,6 +22,8 @@ export interface MyTeachingSummary {
 
 export interface TeachingSessionItem extends BaseSessionItem {
   student: SkillListingCreatorInfo;
+  listingStatus?: SkillListingStatus | null;
+  listingType?: SkillListingType | null;
 }
 
 export interface TeachingAppreciationItem {

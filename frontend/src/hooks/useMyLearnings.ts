@@ -169,6 +169,7 @@ export const useMyLearnings = ({
       try {
         const nextStatus = listing.status === "open" ? "closed" : "open";
         await myLearningsService.updateRequest(listing.id, { status: nextStatus });
+        window.dispatchEvent(new CustomEvent(SKILL_EXCHANGE_CREATED_EVENT));
         refetchAll();
         return true;
       } catch (err) {
@@ -187,6 +188,7 @@ export const useMyLearnings = ({
       setActionError(null);
       try {
         await myLearningsService.updateRequest(listingId, { status: "open" });
+        window.dispatchEvent(new CustomEvent(SKILL_EXCHANGE_CREATED_EVENT));
         refetchAll();
         return true;
       } catch (err) {
@@ -200,14 +202,18 @@ export const useMyLearnings = ({
   );
 
   const deleteRequest = useCallback(
-    async (requestId: string) => {
+    async (requestId: string): Promise<boolean> => {
       setBusyRequestId(requestId);
       setActionError(null);
       try {
         await myLearningsService.deleteRequest(requestId);
+        setRequests((prev) => prev.filter((item) => item.id !== requestId));
+        window.dispatchEvent(new CustomEvent(SKILL_EXCHANGE_CREATED_EVENT));
         refetchAll();
+        return true;
       } catch (err) {
         setActionError(getErrorMessage(err, "Failed to delete learning request."));
+        return false;
       } finally {
         setBusyRequestId(null);
       }

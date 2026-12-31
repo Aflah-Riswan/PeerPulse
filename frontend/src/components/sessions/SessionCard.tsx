@@ -3,12 +3,15 @@ import type { ReactNode } from "react";
 import type { BaseSessionItem, SessionStatus } from "../../types/my-learnings.types";
 import type { SkillListingCreatorInfo } from "../../types/skill-listing.types";
 import { formatDate, getInitials } from "../../utils/format.utils";
+import { getCancelledByLabel } from "../../utils/session.utils";
 
 interface SessionCardProps {
   session: BaseSessionItem;
   peer: SkillListingCreatorInfo;
   peerRoleLabel: string;
+  viewerRole?: "student" | "mentor";
   onViewDetails?: () => void;
+  onCardClick?: () => void;
   footerExtra?: ReactNode;
 }
 
@@ -26,16 +29,24 @@ export const SessionCard = ({
   session,
   peer,
   peerRoleLabel,
+  viewerRole,
   onViewDetails,
+  onCardClick,
   footerExtra,
 }: SessionCardProps) => {
   const timeRange =
     session.startTime && session.endTime
       ? `${session.startTime} - ${session.endTime}`
       : session.timeSlot;
+  const cancelledByLabel = getCancelledByLabel(session, peer, viewerRole);
 
   return (
-    <article className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-5 transition hover:border-indigo-200 hover:shadow-sm">
+    <article
+      onClick={onCardClick}
+      className={`flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-5 transition hover:border-indigo-200 hover:shadow-sm ${
+        onCardClick ? "cursor-pointer hover:border-indigo-300" : ""
+      }`}
+    >
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
         <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-slate-600">
           <Calendar size={14} className="text-indigo-500" />
@@ -59,11 +70,11 @@ export const SessionCard = ({
           </span>
 
           <span
-            className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold capitalize ${
-              STATUS_BADGE_CLASSES[session.status]
-            }`}
+            className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${
+              cancelledByLabel ? "" : "capitalize"
+            } ${STATUS_BADGE_CLASSES[session.status]}`}
           >
-            {session.status}
+            {cancelledByLabel ?? session.status}
           </span>
         </div>
       </div>
@@ -130,7 +141,10 @@ export const SessionCard = ({
         {onViewDetails ? (
           <button
             type="button"
-            onClick={onViewDetails}
+            onClick={(event) => {
+              event.stopPropagation();
+              onViewDetails();
+            }}
             className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 transition hover:bg-slate-50"
           >
             <FileText size={14} />
@@ -140,7 +154,7 @@ export const SessionCard = ({
           <span />
         )}
 
-        {footerExtra}
+        <div onClick={(event) => event.stopPropagation()}>{footerExtra}</div>
       </div>
     </article>
   );

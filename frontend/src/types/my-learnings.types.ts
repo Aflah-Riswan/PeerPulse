@@ -3,6 +3,7 @@ import type {
   PricingType,
   SkillListingCreatorInfo,
   SkillListingStatus,
+  SkillListingType,
 } from "./skill-listing.types";
 import type { ApiResponse } from "./user.types";
 
@@ -50,6 +51,7 @@ export interface BaseSessionItem {
   escrowStatus: EscrowStatus;
   status: SessionStatus;
   initiatedBy: SessionInitiator;
+  cancelledBy: SessionInitiator | null;
   liveRoomId: string;
   actualStartedAt: string | null;
   actualEndedAt: string | null;
@@ -65,6 +67,7 @@ export interface BaseSessionItem {
 export interface LearningSessionItem extends BaseSessionItem {
   mentor: SkillListingCreatorInfo;
   listingStatus?: SkillListingStatus | null;
+  listingType?: SkillListingType | null;
 }
 
 export interface MyLearningSummary {
@@ -144,8 +147,26 @@ export interface SessionProposalDetails {
   escrowStatus: EscrowStatus;
   status: SessionStatus;
   initiatedBy: SessionInitiator;
+  cancelledBy: SessionInitiator | null;
   liveRoomId: string;
   rejectionReason: string | null;
   createdAt: string;
   updatedAt: string;
+}
+
+export type ReactivateSessionMode = "reopen_listing" | "reschedule_session";
+
+export interface ReactivateSessionPayload {
+  mode: ReactivateSessionMode;
+  scheduledDate?: string;
+  timeSlot?: string;
+  startTime?: string;
+  durationMinutes?: number;
+  note?: string;
+}
+
+export interface ReactivateSessionResult {
+  mode: ReactivateSessionMode;
+  session: SessionProposalDetails;
+  listingStatus?: SkillListingStatus | null;
 }

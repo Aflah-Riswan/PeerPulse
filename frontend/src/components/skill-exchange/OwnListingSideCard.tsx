@@ -34,8 +34,8 @@ interface OwnListingSideCardProps {
   onRetry: () => void;
   onNewClick: () => void;
   onEditClick: (listing: SkillListingItem) => void;
-  onToggleStatus: (listing: SkillListingItem) => Promise<void>;
-  onDelete: (listingId: string) => Promise<void>;
+  onToggleStatus: (listing: SkillListingItem) => Promise<boolean | void>;
+  onDelete: (listingId: string) => Promise<boolean | void>;
 }
 
 const STATUS_BADGE_MAP: Record<SkillListingStatus, string> = {

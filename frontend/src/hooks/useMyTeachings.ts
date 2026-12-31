@@ -190,15 +190,18 @@ export const useMyTeachings = ({
   }, []);
 
   const toggleOfferStatus = useCallback(
-    async (listing: SkillListingItem) => {
+    async (listing: SkillListingItem): Promise<boolean> => {
       setBusyOfferId(listing.id);
       setActionError(null);
       try {
         const nextStatus = listing.status === "open" ? "closed" : "open";
         await myTeachingsService.updateOffer(listing.id, { status: nextStatus });
+        window.dispatchEvent(new CustomEvent(SKILL_EXCHANGE_CREATED_EVENT));
         refetchAll();
+        return true;
       } catch (err) {
         setActionError(getErrorMessage(err, "Failed to update teaching offer status."));
+        return false;
       } finally {
         setBusyOfferId(null);
       }
@@ -207,14 +210,18 @@ export const useMyTeachings = ({
   );
 
   const deleteOffer = useCallback(
-    async (offerId: string) => {
+    async (offerId: string): Promise<boolean> => {
       setBusyOfferId(offerId);
       setActionError(null);
       try {
         await myTeachingsService.deleteOffer(offerId);
+        setOffers((prev) => prev.filter((item) => item.id !== offerId));
+        window.dispatchEvent(new CustomEvent(SKILL_EXCHANGE_CREATED_EVENT));
         refetchAll();
+        return true;
       } catch (err) {
         setActionError(getErrorMessage(err, "Failed to delete teaching offer."));
+        return false;
       } finally {
         setBusyOfferId(null);
       }

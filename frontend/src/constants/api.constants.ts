@@ -41,6 +41,7 @@ export const API_ENDPOINTS = {
     ACCEPT_SESSION: (id: string) => `/sessions/${id}/accept`,
     REJECT_SESSION: (id: string) => `/sessions/${id}/reject`,
     CANCEL_SESSION: (id: string) => `/sessions/${id}/cancel`,
+    REACTIVATE_SESSION: (id: string) => `/sessions/${id}/reactivate`,
     CREATE_LEARNING_REQUEST: "/sessions/listings/learning-requests",
     CREATE_TEACHING_REQUEST: "/sessions/listings/teaching-requests",
     MY_LEARNINGS: {

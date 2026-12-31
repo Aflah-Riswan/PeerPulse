@@ -22,6 +22,7 @@ import { PaginationControls } from "../../components/common/PaginationControls";
 import { SessionStatCard } from "../../components/common/SessionStatCard";
 import { AppLayout } from "../../components/layouts/AppLayout";
 import { AcceptScheduleModal } from "../../components/sessions/AcceptScheduleModal";
+import { ReactivateCancelledSessionModal } from "../../components/sessions/ReactivateCancelledSessionModal";
 import { RejectSessionModal } from "../../components/sessions/RejectSessionModal";
 import { SessionCard } from "../../components/sessions/SessionCard";
 import { SessionNotesModal } from "../../components/sessions/SessionNotesModal";
@@ -56,6 +57,7 @@ export const MyTeachingsPage = () => {
     session: TeachingSessionItem;
     mode: "reject" | "cancel";
   } | null>(null);
+  const [reactivateTarget, setReactivateTarget] = useState<TeachingSessionItem | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
   const { categories: activeCategories } = useSkillCategories();
@@ -102,7 +104,8 @@ export const MyTeachingsPage = () => {
   };
 
   const handleToggleOfferStatus = async (listing: SkillListingItem) => {
-    await toggleOfferStatus(listing);
+    const ok = await toggleOfferStatus(listing);
+    if (!ok) return;
     setNotice(
       listing.status === "open"
         ? `Teaching offer "${listing.topic}" paused.`
@@ -111,7 +114,8 @@ export const MyTeachingsPage = () => {
   };
 
   const handleDeleteOffer = async (offerId: string) => {
-    await deleteOffer(offerId);
+    const ok = await deleteOffer(offerId);
+    if (!ok) return;
     setNotice("Teaching offer deleted.");
   };
 
@@ -467,7 +471,13 @@ export const MyTeachingsPage = () => {
                   session={session}
                   peer={session.student}
                   peerRoleLabel="Student"
+                  viewerRole="mentor"
                   onViewDetails={() => setSelectedSession(session)}
+                  onCardClick={
+                    activeTab === "past" && session.status === "cancelled"
+                      ? () => setReactivateTarget(session)
+                      : undefined
+                  }
                   footerExtra={
                     activeTab === "requests" ? (
                       <div className="flex flex-wrap items-center gap-2">
@@ -516,6 +526,15 @@ export const MyTeachingsPage = () => {
                           <span>Cancel Session</span>
                         </button>
                       </div>
+                    ) : activeTab === "past" && session.status === "cancelled" ? (
+                      <button
+                        type="button"
+                        onClick={() => setReactivateTarget(session)}
+                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-1.5 text-xs font-bold text-white shadow-2xs transition hover:bg-indigo-700"
+                      >
+                        <RefreshCw size={13} />
+                        <span>Activate / Reschedule</span>
+                      </button>
                     ) : null
                   }
                 />
@@ -585,6 +604,7 @@ export const MyTeachingsPage = () => {
           session={selectedSession}
           peer={selectedSession.student}
           peerRoleLabel="Student"
+          viewerRole="mentor"
           onClose={() => setSelectedSession(null)}
         />
       )}
@@ -616,6 +636,24 @@ export const MyTeachingsPage = () => {
               rejectTarget.mode === "reject"
                 ? `Rejected request for "${details.topic}".`
                 : `Session "${details.topic}" cancelled.`,
+            );
+          }}
+        />
+      )}
+
+      {reactivateTarget && (
+        <ReactivateCancelledSessionModal
+          session={reactivateTarget}
+          peer={reactivateTarget.student}
+          peerRoleLabel="Student"
+          viewerRole="mentor"
+          onClose={() => setReactivateTarget(null)}
+          onReactivated={(result) => {
+            refetchAll();
+            setActiveTab("sent-offers");
+            setSessionPage(1);
+            setNotice(
+              `Session "${result.session.topic}" moved to Sent Offers for ${result.session.scheduledDate} at ${result.session.startTime}.`,
             );
           }}
         />

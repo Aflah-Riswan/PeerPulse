@@ -2,11 +2,13 @@ import { Calendar, Clock, FileText, Sparkles, Star, User, X } from "lucide-react
 import type { BaseSessionItem } from "../../types/my-learnings.types";
 import type { SkillListingCreatorInfo } from "../../types/skill-listing.types";
 import { formatDate } from "../../utils/format.utils";
+import { getCancelledByLabel } from "../../utils/session.utils";
 
 interface SessionNotesModalProps {
   session: BaseSessionItem;
   peer: SkillListingCreatorInfo;
   peerRoleLabel: string;
+  viewerRole?: "student" | "mentor";
   onClose: () => void;
 }
 
@@ -14,8 +16,10 @@ export const SessionNotesModal = ({
   session,
   peer,
   peerRoleLabel,
+  viewerRole,
   onClose,
 }: SessionNotesModalProps) => {
+  const cancelledByLabel = getCancelledByLabel(session, peer, viewerRole);
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs"
@@ -70,8 +74,10 @@ export const SessionNotesModal = ({
                 Pricing: {session.pricingType === "free" ? "Free" : `₹${session.feeAmountInr}`}
               </span>
             </div>
-            <div className="flex items-center gap-2 text-xs font-semibold text-slate-700 capitalize">
-              <span>Status: {session.status}</span>
+            <div className="flex items-center gap-2 text-xs font-semibold text-slate-700">
+              <span className={cancelledByLabel ? "" : "capitalize"}>
+                Status: {cancelledByLabel ?? session.status}
+              </span>
             </div>
           </div>
 
@@ -147,9 +153,18 @@ export const SessionNotesModal = ({
             </div>
           )}
 
-          {session.rejectionReason && (
-            <div className="rounded-xl border border-rose-200 bg-rose-50 p-3.5 text-xs font-medium text-rose-700">
-              <strong>Rejection / Cancellation Note:</strong> {session.rejectionReason}
+          {(cancelledByLabel || session.rejectionReason) && (
+            <div className="flex flex-col gap-1 rounded-xl border border-rose-200 bg-rose-50 p-3.5 text-xs font-medium text-rose-700">
+              {cancelledByLabel && (
+                <div>
+                  <strong>Cancellation:</strong> {cancelledByLabel}
+                </div>
+              )}
+              {session.rejectionReason && (
+                <div>
+                  <strong>Rejection / Cancellation Note:</strong> {session.rejectionReason}
+                </div>
+              )}
             </div>
           )}
         </div>
