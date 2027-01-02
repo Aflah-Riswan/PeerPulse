@@ -14,6 +14,7 @@ import {
   MonitorUp,
   PhoneOff,
   Radio,
+  RefreshCw,
   Send,
   ShieldCheck,
   Star,
@@ -149,6 +150,7 @@ export const LiveSessionPage = () => {
     toggleScreenShare,
     sendChatMessage,
     notifySessionEnded,
+    reconnectSession,
   } = useLiveRoomWebRtc({
     sessionId,
     enabled: isLiveActive,
@@ -249,6 +251,16 @@ export const LiveSessionPage = () => {
 
         <div className="flex items-center gap-2.5">
           <CallTimerBadge active={isLiveActive} />
+
+          <button
+            type="button"
+            onClick={reconnectSession}
+            title="Reconnect media & signaling"
+            className="inline-flex cursor-pointer items-center gap-1 rounded-xl border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs font-bold text-slate-200 transition hover:bg-slate-700"
+          >
+            <RefreshCw size={12} />
+            <span className="hidden sm:inline">Reconnect</span>
+          </button>
 
           <span
             className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold ${
@@ -370,7 +382,11 @@ export const LiveSessionPage = () => {
                   cameraOn={cameraEnabled}
                   micOn={micEnabled}
                   screenSharing={screenSharing}
-                  waitingText="Your camera is off"
+                  waitingText={
+                    localStream && localStream.getVideoTracks().length === 0
+                      ? "Camera unavailable (audio/chat active)"
+                      : "Your camera is off"
+                  }
                 />
               </div>
 
@@ -387,12 +403,12 @@ export const LiveSessionPage = () => {
                   }`}
                 >
                   {micEnabled ? <Mic size={15} /> : <MicOff size={15} />}
-                  <span>{micEnabled ? "Mute" : "Unmuted Off"}</span>
+                  <span>{micEnabled ? "Mute" : "Unmute"}</span>
                 </button>
 
                 <button
                   type="button"
-                  onClick={toggleCamera}
+                  onClick={() => void toggleCamera()}
                   title={cameraEnabled ? "Turn Off Camera" : "Turn On Camera"}
                   className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-bold transition ${
                     cameraEnabled

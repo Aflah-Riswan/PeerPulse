@@ -8,6 +8,7 @@ import type {
   ClientToServerEvents,
   LiveRoomSocketData,
   RoomChatMessage,
+  RoomParticipantInfo,
   ServerToClientEvents
 } from "../../application/types/live-room-socket.types.js";
 import { env } from "../config/env.js";
@@ -89,6 +90,23 @@ export const attachLiveRoomSocketServer = (
   io.on("connection", (socket) => {
     const getParticipant = (sessionId: string) => socket.data.joinedRooms[sessionId] ?? null;
 
+    const emitPeerLeftIfNoOtherSockets = async (
+      sessionId: string,
+      participant: RoomParticipantInfo
+    ): Promise<void> => {
+      const key = roomKeyFor(sessionId);
+      const remaining = await io.in(key).fetchSockets();
+      const hasOtherTab = remaining.some(
+        (remote) => remote.id !== socket.id && remote.data.userId === participant.userId
+      );
+      if (!hasOtherTab) {
+        socket.to(key).emit("room:peer-left", {
+          userId: participant.userId,
+          fullName: participant.fullName
+        });
+      }
+    };
+
     socket.on("room:join", async (payload, callback) => {
       if (typeof callback !== "function") return;
       if (!payload || typeof payload.sessionId !== "string" || !payload.sessionId.trim()) {
@@ -141,10 +159,7 @@ export const attachLiveRoomSocketServer = (
       const key = roomKeyFor(payload.sessionId);
       void socket.leave(key);
       delete socket.data.joinedRooms[payload.sessionId];
-      socket.to(key).emit("room:peer-left", {
-        userId: participant.userId,
-        fullName: participant.fullName
-      });
+      void emitPeerLeftIfNoOtherSockets(payload.sessionId, participant);
     });
 
     socket.on("webrtc:offer", (payload) => {
@@ -232,10 +247,7 @@ export const attachLiveRoomSocketServer = (
 
     socket.on("disconnecting", () => {
       for (const [sessionId, participant] of Object.entries(socket.data.joinedRooms)) {
-        socket.to(roomKeyFor(sessionId)).emit("room:peer-left", {
-          userId: participant.userId,
-          fullName: participant.fullName
-        });
+        void emitPeerLeftIfNoOtherSockets(sessionId, participant);
       }
     });
   });
