@@ -41,7 +41,7 @@ export const toLiveModalSession = (
     recordingUrl: null,
     actualStartedAt: null,
     actualEndedAt: null,
-    assignedAiTopics: [],
+    assignedAiTopics: roomDetails.session.assignedAiTopics ?? [],
     hasReviewed: hasSubmittedReview,
     review: null,
   };

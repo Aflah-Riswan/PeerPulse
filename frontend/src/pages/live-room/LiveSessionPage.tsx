@@ -3,6 +3,7 @@ import {
   AlertCircle,
   ArrowLeft,
   BadgeCheck,
+  Bot,
   Calendar,
   CheckCircle2,
   Clock,
@@ -16,14 +17,19 @@ import {
   Radio,
   RefreshCw,
   Send,
+  ShieldAlert,
   ShieldCheck,
   Star,
   Video,
   VideoOff,
+  XCircle,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import { AssignAiInterviewModal } from "../../components/sessions/AssignAiInterviewModal";
 import { CompleteSessionModal } from "../../components/sessions/CompleteSessionModal";
+import { RejectSessionModal } from "../../components/sessions/RejectSessionModal";
+import { ReportAbuseModal } from "../../components/sessions/ReportAbuseModal";
 import { RoomVideoTile } from "../../components/sessions/RoomVideoTile";
 import { SubmitReviewModal } from "../../components/sessions/SubmitReviewModal";
 import { ROUTES } from "../../constants/routes.constants";
@@ -76,6 +82,9 @@ export const LiveSessionPage = () => {
   const [notice, setNotice] = useState<string | null>(null);
   const [showCompleteModal, setShowCompleteModal] = useState(false);
   const [showReviewModal, setShowReviewModal] = useState(false);
+  const [showAiModal, setShowAiModal] = useState(false);
+  const [showCancelModal, setShowCancelModal] = useState(false);
+  const [showReportModal, setShowReportModal] = useState(false);
   const [hasSubmittedReview, setHasSubmittedReview] = useState(false);
 
   const chatBottomRef = useRef<HTMLDivElement | null>(null);
@@ -122,12 +131,20 @@ export const LiveSessionPage = () => {
     return () => controller.abort();
   }, [navigate, sessionId]);
 
-  const handleRemoteSessionEnded = useCallback(() => {
-    setRoomDetails((prev) =>
-      prev ? { ...prev, session: { ...prev.session, status: "completed" } } : prev,
-    );
-    setNotice("The session has been marked as completed.");
-  }, []);
+  const handleRemoteSessionEnded = useCallback(
+    (payload?: { status?: "completed" | "cancelled" }) => {
+      const nextStatus = payload?.status === "cancelled" ? "cancelled" : "completed";
+      setRoomDetails((prev) =>
+        prev ? { ...prev, session: { ...prev.session, status: nextStatus } } : prev,
+      );
+      setNotice(
+        nextStatus === "cancelled"
+          ? "This session was cancelled by the other participant."
+          : "The session has been marked as completed.",
+      );
+    },
+    [],
+  );
 
   const isLiveActive = Boolean(
     roomDetails && roomDetails.session.status === "live" && roomDetails.joinWindow.canJoinNow,
@@ -174,7 +191,15 @@ export const LiveSessionPage = () => {
       : [],
   );
   const canCompleteSessionNow = canCompleteLiveSession(roomDetails, nowMs);
-  const modalSession = toLiveModalSession(roomDetails, hasSubmittedReview);
+  const alreadyReviewed =
+    hasSubmittedReview ||
+    Boolean(
+      roomDetails &&
+      (roomDetails.viewerRole === "mentor"
+        ? roomDetails.hasMentorReviewed
+        : roomDetails.hasStudentReviewed),
+    );
+  const modalSession = toLiveModalSession(roomDetails, alreadyReviewed);
 
   const backRoute =
     roomDetails?.viewerRole === "mentor" ? ROUTES.MY_TEACHINGS : ROUTES.MY_LEARNINGS;
@@ -254,6 +279,16 @@ export const LiveSessionPage = () => {
 
           <button
             type="button"
+            onClick={() => setShowReportModal(true)}
+            title="Report abuse or misconduct"
+            className="inline-flex cursor-pointer items-center gap-1 rounded-xl border border-rose-500/40 bg-rose-500/15 px-2.5 py-1.5 text-xs font-bold text-rose-200 transition hover:bg-rose-500/25"
+          >
+            <ShieldAlert size={13} />
+            <span className="hidden sm:inline">Report</span>
+          </button>
+
+          <button
+            type="button"
             onClick={reconnectSession}
             title="Reconnect media & signaling"
             className="inline-flex cursor-pointer items-center gap-1 rounded-xl border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs font-bold text-slate-200 transition hover:bg-slate-700"
@@ -328,27 +363,85 @@ export const LiveSessionPage = () => {
             )}
           </div>
 
-          {roomDetails.session.status === "completed" ? (
-            <div className="flex flex-1 flex-col items-center justify-center gap-4 rounded-2xl border border-emerald-500/30 bg-slate-900 p-8 text-center">
-              <CheckCircle2 size={44} className="text-emerald-400" />
-              <h2 className="text-xl font-extrabold text-white">Session Completed</h2>
+          {roomDetails.session.status === "completed" ||
+          roomDetails.session.status === "cancelled" ? (
+            <div
+              className={`flex flex-1 flex-col items-center justify-center gap-4 rounded-2xl border bg-slate-900 p-8 text-center ${
+                roomDetails.session.status === "cancelled"
+                  ? "border-rose-500/30"
+                  : "border-emerald-500/30"
+              }`}
+            >
+              {roomDetails.session.status === "cancelled" ? (
+                <XCircle size={44} className="text-rose-400" />
+              ) : (
+                <CheckCircle2 size={44} className="text-emerald-400" />
+              )}
+              <h2 className="text-xl font-extrabold text-white">
+                {roomDetails.session.status === "cancelled"
+                  ? "Session Cancelled"
+                  : "Session Completed"}
+              </h2>
               <p className="max-w-md text-xs text-slate-300">
-                Thanks for attending this live 1-on-1 session with {roomDetails.peer.fullName}.
+                {roomDetails.session.status === "cancelled"
+                  ? `This session with ${roomDetails.peer.fullName} has been cancelled.`
+                  : `Thanks for attending this live 1-on-1 session with ${roomDetails.peer.fullName}.`}
               </p>
+
+              {(roomDetails.session.assignedAiTopics?.length ?? 0) > 0 && (
+                <div className="flex flex-wrap items-center justify-center gap-2">
+                  {roomDetails.session.assignedAiTopics?.map((ai) => (
+                    <span
+                      key={`${ai.topic}-${ai.assignedAt ?? ""}`}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-indigo-500/40 bg-indigo-500/15 px-3 py-1 text-xs font-bold text-indigo-200"
+                    >
+                      <Bot size={13} />
+                      <span>
+                        AI Interview: {ai.topic} ({ai.difficulty ?? "Standard"} ·{" "}
+                        {ai.durationMinutes ?? 30}m)
+                      </span>
+                    </span>
+                  ))}
+                </div>
+              )}
+
               <div className="flex flex-wrap items-center justify-center gap-3">
-                {roomDetails.viewerRole === "student" && !hasSubmittedReview && (
+                {roomDetails.session.status === "completed" && !alreadyReviewed && (
                   <button
                     type="button"
                     onClick={() => setShowReviewModal(true)}
                     className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-amber-500 px-4 py-2.5 text-xs font-bold text-white hover:bg-amber-600"
                   >
                     <Star size={14} className="fill-white" />
-                    <span>Rate &amp; Review Mentor</span>
+                    <span>
+                      {roomDetails.viewerRole === "mentor"
+                        ? "Review Student"
+                        : "Rate & Review Mentor"}
+                    </span>
                   </button>
                 )}
+                {roomDetails.session.status === "completed" &&
+                  roomDetails.viewerRole === "mentor" && (
+                    <button
+                      type="button"
+                      onClick={() => setShowAiModal(true)}
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-indigo-700"
+                    >
+                      <Bot size={14} />
+                      <span>Assign AI Interview</span>
+                    </button>
+                  )}
+                <button
+                  type="button"
+                  onClick={() => setShowReportModal(true)}
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-rose-500/40 bg-rose-500/15 px-4 py-2.5 text-xs font-bold text-rose-200 hover:bg-rose-500/25"
+                >
+                  <ShieldAlert size={14} />
+                  <span>Report Abuse</span>
+                </button>
                 <Link
                   to={backRoute}
-                  className="rounded-xl bg-indigo-600 px-5 py-2.5 text-xs font-bold text-white hover:bg-indigo-700"
+                  className="rounded-xl border border-slate-700 bg-slate-800 px-5 py-2.5 text-xs font-bold text-white hover:bg-slate-700"
                 >
                   Return to Dashboard
                 </Link>
@@ -450,6 +543,15 @@ export const LiveSessionPage = () => {
                     </span>
                   </span>
                 )}
+
+                <button
+                  type="button"
+                  onClick={() => setShowCancelModal(true)}
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-rose-500/40 bg-rose-500/15 px-4 py-2.5 text-xs font-bold text-rose-200 transition hover:bg-rose-500/25"
+                >
+                  <XCircle size={15} />
+                  <span>Cancel Session</span>
+                </button>
 
                 <button
                   type="button"
@@ -620,10 +722,10 @@ export const LiveSessionPage = () => {
           peerRoleLabel={peerRoleLabel}
           onClose={() => setShowCompleteModal(false)}
           onCompleted={(updated) => {
-            notifySessionEnded();
+            notifySessionEnded("completed");
             setRoomDetails((prev) => (prev ? { ...prev, session: updated } : prev));
             setNotice(`Session "${updated.topic}" marked as completed!`);
-            if (roomDetails.viewerRole === "student" && !hasSubmittedReview) {
+            if (!alreadyReviewed) {
               setShowReviewModal(true);
             }
           }}
@@ -634,10 +736,51 @@ export const LiveSessionPage = () => {
         <SubmitReviewModal
           session={modalSession}
           peer={roomDetails.peer}
+          viewerRole={roomDetails.viewerRole}
           onClose={() => setShowReviewModal(false)}
           onSubmitted={(review) => {
             setHasSubmittedReview(true);
             setNotice(`Thank you! Submitted your ${review.rating}-star review.`);
+            if (roomDetails.viewerRole === "mentor") {
+              setShowAiModal(true);
+            }
+          }}
+        />
+      )}
+
+      {showAiModal && modalSession && roomDetails.viewerRole === "mentor" && (
+        <AssignAiInterviewModal
+          session={modalSession}
+          student={roomDetails.peer}
+          onClose={() => setShowAiModal(false)}
+          onAssigned={(updated) => {
+            setRoomDetails((prev) => (prev ? { ...prev, session: updated } : prev));
+            setNotice(`Assigned AI mock interview to ${roomDetails.peer.fullName}!`);
+          }}
+        />
+      )}
+
+      {showCancelModal && modalSession && (
+        <RejectSessionModal
+          session={modalSession}
+          peer={roomDetails.peer}
+          mode="cancel"
+          onClose={() => setShowCancelModal(false)}
+          onCompleted={(updated) => {
+            notifySessionEnded("cancelled");
+            setRoomDetails((prev) => (prev ? { ...prev, session: updated } : prev));
+            setNotice(`Session "${updated.topic}" has been cancelled.`);
+          }}
+        />
+      )}
+
+      {showReportModal && modalSession && (
+        <ReportAbuseModal
+          session={modalSession}
+          peer={roomDetails.peer}
+          onClose={() => setShowReportModal(false)}
+          onReported={() => {
+            setNotice(`Abuse report submitted for "${roomDetails.session.topic}".`);
           }}
         />
       )}

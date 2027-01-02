@@ -13,6 +13,7 @@ import {
   Loader2,
   PlusCircle,
   RefreshCw,
+  ShieldAlert,
   Sparkles,
   Star,
   Trophy,
@@ -31,6 +32,7 @@ import { AcceptScheduleModal } from "../../components/sessions/AcceptScheduleMod
 import { CompleteSessionModal } from "../../components/sessions/CompleteSessionModal";
 import { ReactivateCancelledSessionModal } from "../../components/sessions/ReactivateCancelledSessionModal";
 import { RejectSessionModal } from "../../components/sessions/RejectSessionModal";
+import { ReportAbuseModal } from "../../components/sessions/ReportAbuseModal";
 import { SessionCard } from "../../components/sessions/SessionCard";
 import { SessionNotesModal } from "../../components/sessions/SessionNotesModal";
 import { SubmitReviewModal } from "../../components/sessions/SubmitReviewModal";
@@ -66,6 +68,7 @@ export const MyLearningsPage = () => {
   const [reactivateTarget, setReactivateTarget] = useState<LearningSessionItem | null>(null);
   const [completeTarget, setCompleteTarget] = useState<LearningSessionItem | null>(null);
   const [reviewTarget, setReviewTarget] = useState<LearningSessionItem | null>(null);
+  const [reportTarget, setReportTarget] = useState<LearningSessionItem | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
   const { categories: activeCategories } = useSkillCategories();
@@ -481,32 +484,62 @@ export const MyLearningsPage = () => {
                           <XCircle size={13} />
                           <span>{session.status === "pending" ? "Withdraw" : "Cancel"}</span>
                         </button>
+                        {(session.status === "scheduled" || session.status === "live") && (
+                          <button
+                            type="button"
+                            onClick={() => setReportTarget(session)}
+                            className="inline-flex cursor-pointer items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-600 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700"
+                          >
+                            <ShieldAlert size={13} />
+                            <span>Report</span>
+                          </button>
+                        )}
                       </div>
                     ) : activeTab === "past" && session.status === "completed" ? (
-                      session.hasReviewed ? (
-                        <span className="inline-flex items-center gap-1 rounded-xl bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700">
-                          <CheckCircle2 size={13} />
-                          <span>Reviewed</span>
-                        </span>
-                      ) : (
+                      <div className="flex flex-wrap items-center gap-2">
+                        {session.hasReviewed ? (
+                          <span className="inline-flex items-center gap-1 rounded-xl bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700">
+                            <CheckCircle2 size={13} />
+                            <span>Reviewed</span>
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setReviewTarget(session)}
+                            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-amber-500 px-3.5 py-1.5 text-xs font-bold text-white shadow-2xs transition hover:bg-amber-600"
+                          >
+                            <Star size={13} className="fill-white text-white" />
+                            <span>Rate &amp; Review</span>
+                          </button>
+                        )}
                         <button
                           type="button"
-                          onClick={() => setReviewTarget(session)}
-                          className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-amber-500 px-3.5 py-1.5 text-xs font-bold text-white shadow-2xs transition hover:bg-amber-600"
+                          onClick={() => setReportTarget(session)}
+                          className="inline-flex cursor-pointer items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-600 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700"
                         >
-                          <Star size={13} className="fill-white text-white" />
-                          <span>Rate &amp; Review</span>
+                          <ShieldAlert size={13} />
+                          <span>Report</span>
                         </button>
-                      )
+                      </div>
                     ) : activeTab === "past" && session.status === "cancelled" ? (
-                      <button
-                        type="button"
-                        onClick={() => setReactivateTarget(session)}
-                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-1.5 text-xs font-bold text-white shadow-2xs transition hover:bg-indigo-700"
-                      >
-                        <RefreshCw size={13} />
-                        <span>Activate / Options</span>
-                      </button>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setReactivateTarget(session)}
+                          className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-1.5 text-xs font-bold text-white shadow-2xs transition hover:bg-indigo-700"
+                        >
+                          <RefreshCw size={13} />
+                          <span>Activate / Options</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setReportTarget(session)}
+                          className="inline-flex cursor-pointer items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-600 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700"
+                        >
+                          <ShieldAlert size={13} />
+                          <span>Report</span>
+                        </button>
+                      </div>
                     ) : null
                   }
                 />
@@ -683,12 +716,25 @@ export const MyLearningsPage = () => {
         <SubmitReviewModal
           session={reviewTarget}
           peer={reviewTarget.mentor}
+          viewerRole="student"
           onClose={() => setReviewTarget(null)}
           onSubmitted={(review) => {
             refetchAll();
             setNotice(
               `Thank you! Submitted your ${review.rating}-star review for "${review.topic}".`,
             );
+          }}
+        />
+      )}
+
+      {reportTarget && (
+        <ReportAbuseModal
+          session={reportTarget}
+          peer={reportTarget.mentor}
+          onClose={() => setReportTarget(null)}
+          onReported={() => {
+            refetchAll();
+            setNotice(`Abuse report submitted for "${reportTarget.topic}".`);
           }}
         />
       )}

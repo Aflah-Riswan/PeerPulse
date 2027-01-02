@@ -1,4 +1,4 @@
-import { BadgeCheck, Calendar, Clock, FileText, Star } from "lucide-react";
+import { BadgeCheck, Bot, Calendar, Clock, FileText, Star } from "lucide-react";
 import type { ReactNode } from "react";
 import type { BaseSessionItem, SessionStatus } from "../../types/my-learnings.types";
 import type { SkillListingCreatorInfo } from "../../types/skill-listing.types";
@@ -118,9 +118,28 @@ export const SessionCard = ({
             {session.review && (
               <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[11px] font-bold text-amber-800">
                 <Star size={11} className="fill-amber-400 text-amber-400" />
-                {session.review.rating.toFixed(1)} Review
+                {session.review.rating.toFixed(1)} Student Review
               </span>
             )}
+            {session.mentorReview && (
+              <span className="inline-flex items-center gap-1 rounded-full border border-purple-200 bg-purple-50 px-2.5 py-0.5 text-[11px] font-bold text-purple-800">
+                <Star size={11} className="fill-purple-400 text-purple-500" />
+                {session.mentorReview.rating.toFixed(1)} Mentor Eval
+              </span>
+            )}
+            {session.assignedAiTopics?.map((ai) => (
+              <span
+                key={`${ai.topic}-${ai.assignedAt ?? ""}`}
+                className="inline-flex items-center gap-1 rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-0.5 text-[11px] font-bold text-indigo-700"
+              >
+                <Bot size={11} />
+                <span>
+                  AI: {ai.topic}
+                  {ai.difficulty ? ` (${ai.difficulty}` : ""}
+                  {ai.durationMinutes ? ` · ${ai.durationMinutes}m)` : ai.difficulty ? ")" : ""}
+                </span>
+              </span>
+            ))}
           </div>
 
           {session.studentNote && (
@@ -131,7 +150,13 @@ export const SessionCard = ({
 
           {session.review?.comment && (
             <blockquote className="mt-2.5 rounded-xl border border-amber-100 bg-amber-50/50 px-3 py-2 text-xs italic text-slate-700">
-              "{session.review.comment}"
+              <strong>Student Review:</strong> "{session.review.comment}"
+            </blockquote>
+          )}
+
+          {session.mentorReview?.comment && (
+            <blockquote className="mt-2.5 rounded-xl border border-purple-100 bg-purple-50/50 px-3 py-2 text-xs italic text-slate-700">
+              <strong>Mentor Feedback:</strong> "{session.mentorReview.comment}"
             </blockquote>
           )}
         </div>

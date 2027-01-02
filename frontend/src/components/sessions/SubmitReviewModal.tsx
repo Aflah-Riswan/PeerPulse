@@ -2,45 +2,70 @@ import { AlertCircle, Loader2, Sparkles, Star, X } from "lucide-react";
 import { useState } from "react";
 import { SKILL_EXCHANGE_CREATED_EVENT } from "../../constants/skill-exchange.constants";
 import { sessionBookingService } from "../../services/session-booking.service";
-import type { BaseSessionItem, SubmittedReviewDetails } from "../../types/my-learnings.types";
+import type {
+  BaseSessionItem,
+  SessionInitiator,
+  SubmittedReviewDetails,
+} from "../../types/my-learnings.types";
 import type { SkillListingCreatorInfo } from "../../types/skill-listing.types";
 import { getErrorMessage } from "../../utils/error.utils";
 
 interface SubmitReviewModalProps {
   session: BaseSessionItem;
   peer: SkillListingCreatorInfo;
+  viewerRole?: SessionInitiator;
   onClose: () => void;
   onSubmitted: (review: SubmittedReviewDetails) => void;
 }
 
-const RATING_LABELS: Record<number, string> = {
-  1: "Poor",
-  2: "Fair",
-  3: "Good",
-  4: "Very Good",
-  5: "Exceptional Mentorship!",
+const RATING_LABELS: Record<SessionInitiator, Record<number, string>> = {
+  student: {
+    1: "Poor",
+    2: "Fair",
+    3: "Good",
+    4: "Very Good",
+    5: "Exceptional Mentorship!",
+  },
+  mentor: {
+    1: "Needs Strong Guidance",
+    2: "Needs Practice",
+    3: "Steady Progress",
+    4: "Strong Grasp",
+    5: "Outstanding Concept Mastery!",
+  },
 };
 
-const COMPLIMENT_OPTIONS = [
-  "Clear Explanations",
-  "Deep Knowledge",
-  "Patient & Punctual",
-  "Actionable Code Advice",
-  "Great Problem Solver",
-  "Well Structured",
-] as const;
+const COMPLIMENT_OPTIONS: Record<SessionInitiator, readonly string[]> = {
+  student: [
+    "Clear Explanations",
+    "Deep Knowledge",
+    "Patient & Punctual",
+    "Actionable Code Advice",
+    "Great Problem Solver",
+    "Well Structured",
+  ],
+  mentor: [
+    "Quick Concept Grasp",
+    "Great Technical Questions",
+    "Active Hands-On Coding",
+    "Strong Fundamentals",
+    "Well Prepared",
+    "Needs Practice on Basics",
+  ],
+};
 
 export const SubmitReviewModal = ({
   session,
   peer,
+  viewerRole = "student",
   onClose,
   onSubmitted,
 }: SubmitReviewModalProps) => {
+  const isMentorReview = viewerRole === "mentor";
+  const complimentList = COMPLIMENT_OPTIONS[viewerRole];
   const [rating, setRating] = useState(5);
   const [hoveredRating, setHoveredRating] = useState<number | null>(null);
-  const [selectedCompliments, setSelectedCompliments] = useState<string[]>([
-    "Clear Explanations",
-  ]);
+  const [selectedCompliments, setSelectedCompliments] = useState<string[]>([complimentList[0]]);
   const [comment, setComment] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -68,7 +93,12 @@ export const SubmitReviewModal = ({
       onSubmitted(review);
       onClose();
     } catch (err) {
-      setError(getErrorMessage(err, "Failed to submit mentor review."));
+      setError(
+        getErrorMessage(
+          err,
+          isMentorReview ? "Failed to submit student review." : "Failed to submit mentor review.",
+        ),
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -92,7 +122,9 @@ export const SubmitReviewModal = ({
                 id="submit-review-modal-title"
                 className="text-base font-extrabold text-slate-900"
               >
-                Rate &amp; Review {peer.fullName}
+                {isMentorReview
+                  ? `Review Student: ${peer.fullName}`
+                  : `Rate & Review ${peer.fullName}`}
               </h2>
               <p className="text-xs text-slate-500">
                 {session.topic} · {session.category}
@@ -110,7 +142,10 @@ export const SubmitReviewModal = ({
           </button>
         </div>
 
-        <form onSubmit={(e) => void handleSubmit(e)} className="flex flex-col gap-5 overflow-y-auto px-6 py-5">
+        <form
+          onSubmit={(e) => void handleSubmit(e)}
+          className="flex flex-col gap-5 overflow-y-auto px-6 py-5"
+        >
           {error && (
             <div
               role="alert"
@@ -122,7 +157,14 @@ export const SubmitReviewModal = ({
           )}
 
           <div className="flex flex-col items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 p-4">
-            <div className="flex items-center gap-2" role="radiogroup" aria-label="Mentor star rating">
+            <span className="text-[11px] font-bold tracking-wider text-slate-500 uppercase">
+              {isMentorReview ? "Student Grasp & Participation" : "Overall Mentorship Rating"}
+            </span>
+            <div
+              className="flex items-center gap-2"
+              role="radiogroup"
+              aria-label={isMentorReview ? "Student star rating" : "Mentor star rating"}
+            >
               {[1, 2, 3, 4, 5].map((value) => {
                 const active = value <= displayedRating;
                 return (
@@ -138,9 +180,7 @@ export const SubmitReviewModal = ({
                     <Star
                       size={28}
                       className={
-                        active
-                          ? "fill-amber-400 text-amber-400"
-                          : "fill-slate-100 text-slate-300"
+                        active ? "fill-amber-400 text-amber-400" : "fill-slate-100 text-slate-300"
                       }
                     />
                   </button>
@@ -149,17 +189,21 @@ export const SubmitReviewModal = ({
             </div>
             <p className="text-xs font-bold text-slate-700">
               <span className="text-amber-600">{displayedRating}.0 / 5.0</span> —{" "}
-              <span>{RATING_LABELS[displayedRating]}</span>
+              <span>{RATING_LABELS[viewerRole][displayedRating]}</span>
             </p>
           </div>
 
           <div>
             <span className="mb-2 flex items-center gap-1.5 text-xs font-bold text-slate-700">
               <Sparkles size={13} className="text-amber-500" />
-              <span>What went well? (Select compliments)</span>
+              <span>
+                {isMentorReview
+                  ? "Session Highlights & Observations"
+                  : "What went well? (Select compliments)"}
+              </span>
             </span>
             <div className="flex flex-wrap gap-2">
-              {COMPLIMENT_OPTIONS.map((tag) => {
+              {complimentList.map((tag) => {
                 const selected = selectedCompliments.includes(tag);
                 return (
                   <button
@@ -181,7 +225,9 @@ export const SubmitReviewModal = ({
 
           <div>
             <label htmlFor="review-comment" className="mb-1.5 block text-xs font-bold text-slate-700">
-              Write a review for {peer.fullName} (Optional)
+              {isMentorReview
+                ? `Feedback note for ${peer.fullName} (Optional)`
+                : `Write a review for ${peer.fullName} (Optional)`}
             </label>
             <textarea
               id="review-comment"
@@ -189,7 +235,11 @@ export const SubmitReviewModal = ({
               maxLength={1000}
               value={comment}
               onChange={(event) => setComment(event.target.value)}
-              placeholder={`Share how ${peer.fullName} helped you understand ${session.topic}...`}
+              placeholder={
+                isMentorReview
+                  ? `${peer.fullName} grasped core concepts well. Next focus area for AI practice...`
+                  : `Share how ${peer.fullName} helped you understand ${session.topic}...`
+              }
               className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 outline-none placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white focus:ring-3 focus:ring-indigo-500/15"
             />
           </div>
@@ -212,7 +262,11 @@ export const SubmitReviewModal = ({
               ) : (
                 <Star size={15} className="fill-white text-white" />
               )}
-              <span>Submit {rating}-Star Review</span>
+              <span>
+                {isMentorReview
+                  ? "Submit Review & Assign AI Interview"
+                  : `Submit ${rating}-Star Review`}
+              </span>
             </button>
           </div>
         </form>

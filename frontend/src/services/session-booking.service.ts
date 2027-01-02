@@ -1,12 +1,15 @@
 import { API_ENDPOINTS } from "../constants/api.constants";
 import type {
   AcceptSessionPayload,
+  AssignAiInterviewPayload,
   BookSessionPayload,
   CompleteSessionPayload,
   LiveRoomDetails,
   OfferTeachPayload,
   ReactivateSessionPayload,
   ReactivateSessionResult,
+  ReportSessionAbusePayload,
+  SessionDisputeDetails,
   SessionProposalDetails,
   SubmitSessionReviewPayload,
   SubmittedReviewDetails,
@@ -132,6 +135,34 @@ export const sessionBookingService = {
     );
     if (!data.data) {
       throw new Error(data.message || "Failed to submit session review");
+    }
+    return data.data;
+  },
+
+  async reportSessionAbuse(
+    sessionId: string,
+    payload: ReportSessionAbusePayload,
+  ): Promise<SessionDisputeDetails> {
+    const { data } = await apiClient.post<ApiResponse<SessionDisputeDetails>>(
+      API_ENDPOINTS.SESSIONS.REPORT_SESSION(sessionId),
+      payload,
+    );
+    if (!data.data) {
+      throw new Error(data.message || "Failed to submit abuse report");
+    }
+    return data.data;
+  },
+
+  async assignAiInterview(
+    sessionId: string,
+    payload: AssignAiInterviewPayload,
+  ): Promise<SessionProposalDetails> {
+    const { data } = await apiClient.post<ApiResponse<SessionProposalDetails>>(
+      API_ENDPOINTS.SESSIONS.ASSIGN_AI_INTERVIEW(sessionId),
+      payload,
+    );
+    if (!data.data) {
+      throw new Error(data.message || "Failed to assign AI interview");
     }
     return data.data;
   },
