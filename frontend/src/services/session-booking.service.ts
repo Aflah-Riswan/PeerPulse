@@ -3,6 +3,7 @@ import type {
   AcceptSessionPayload,
   BookSessionPayload,
   CompleteSessionPayload,
+  LiveRoomDetails,
   OfferTeachPayload,
   ReactivateSessionPayload,
   ReactivateSessionResult,
@@ -131,6 +132,27 @@ export const sessionBookingService = {
     );
     if (!data.data) {
       throw new Error(data.message || "Failed to submit session review");
+    }
+    return data.data;
+  },
+
+  async getLiveRoomDetails(sessionId: string, signal?: AbortSignal): Promise<LiveRoomDetails> {
+    const { data } = await apiClient.get<ApiResponse<LiveRoomDetails>>(
+      API_ENDPOINTS.SESSIONS.LIVE_ROOM_DETAILS(sessionId),
+      { signal },
+    );
+    if (!data.data) {
+      throw new Error(data.message || "Failed to load live room details");
+    }
+    return data.data;
+  },
+
+  async joinLiveRoom(sessionId: string): Promise<LiveRoomDetails> {
+    const { data } = await apiClient.post<ApiResponse<LiveRoomDetails>>(
+      API_ENDPOINTS.SESSIONS.JOIN_LIVE_ROOM(sessionId),
+    );
+    if (!data.data) {
+      throw new Error(data.message || "Failed to enter live room");
     }
     return data.data;
   },
