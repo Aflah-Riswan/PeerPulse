@@ -14,6 +14,8 @@ import { AcceptSessionProposalUseCase } from "../application/use-cases/sessions/
 import { BookSessionUseCase } from "../application/use-cases/sessions/book-session.use-case.js";
 import { CancelSessionUseCase } from "../application/use-cases/sessions/cancel-session.use-case.js";
 import { CompleteSessionUseCase } from "../application/use-cases/sessions/complete-session.use-case.js";
+import { GetLiveRoomDetailsUseCase } from "../application/use-cases/sessions/get-live-room-details.use-case.js";
+import { JoinLiveRoomUseCase } from "../application/use-cases/sessions/join-live-room.use-case.js";
 import { OfferToTeachUseCase } from "../application/use-cases/sessions/offer-to-teach.use-case.js";
 import { ReactivateCancelledSessionUseCase } from "../application/use-cases/sessions/reactivate-cancelled-session.use-case.js";
 import { RejectSessionProposalUseCase } from "../application/use-cases/sessions/reject-session-proposal.use-case.js";
@@ -239,6 +241,8 @@ const submitSessionReviewUseCase = new SubmitSessionReviewUseCase(
   { run: runInTransaction }
 );
 
+const joinLiveRoomUseCase = new JoinLiveRoomUseCase(sessionRepository, userGrpcClient);
+const getLiveRoomDetailsUseCase = new GetLiveRoomDetailsUseCase(sessionRepository, userGrpcClient);
 export const sessionBookingController = new SessionBookingController(
   bookSessionUseCase,
   offerToTeachUseCase,
@@ -248,5 +252,7 @@ export const sessionBookingController = new SessionBookingController(
   reactivateCancelledSessionUseCase,
   completeSessionUseCase,
   updateSessionNotesUseCase,
-  submitSessionReviewUseCase
+  submitSessionReviewUseCase,
+  joinLiveRoomUseCase,
+  getLiveRoomDetailsUseCase
 );

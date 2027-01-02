@@ -5,6 +5,7 @@ import type {
   SessionStatus,
   SkillListingStatus
 } from "../../domain/types/session-domain.types.js";
+import { SkillListingCreatorInfo } from "./skill-listing.types.js";
 
 export interface BookSessionBody {
   scheduledDate: string;
@@ -145,4 +146,26 @@ export interface SessionReviewDetails {
   compliments: string[];
   comment: string;
   createdAt: Date;
+}
+export interface LiveRoomSessionAccessInput {
+  sessionId: string;
+  userId: string;
+}
+
+export interface LiveRoomJoinWindow {
+  canJoinNow: boolean;
+  reason: string | null;
+  joinOpensAt: Date;
+  joinClosesAt: Date;
+  startsAt: Date;
+  endsAt: Date;
+  secondsUntilOpen: number;
+}
+
+export interface LiveRoomDetails {
+  session: SessionProposalDetails;
+  liveRoomId: string;
+  viewerRole: SessionInitiator;
+  peer: SkillListingCreatorInfo;
+  joinWindow: LiveRoomJoinWindow;
 }
