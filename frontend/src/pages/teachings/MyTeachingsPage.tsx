@@ -13,6 +13,7 @@ import {
   RefreshCw,
   Send,
   Star,
+  Video,
   Wallet,
   XCircle,
 } from "lucide-react";
@@ -520,14 +521,23 @@ export const MyTeachingsPage = () => {
                           Room: {session.liveRoomId || "Assigned on start"}
                         </span>
                         {(session.status === "scheduled" || session.status === "live") && (
-                          <button
-                            type="button"
-                            onClick={() => setCompleteTarget(session)}
-                            className="inline-flex cursor-pointer items-center gap-1 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white shadow-2xs transition hover:bg-emerald-700"
-                          >
-                            <CheckCircle2 size={13} />
-                            <span>Mark Complete</span>
-                          </button>
+                          <>
+                            <Link
+                              to={`/live-room/${session.id}`}
+                              className="inline-flex items-center gap-1 rounded-xl bg-indigo-600 px-3 py-1.5 text-xs font-bold text-white shadow-2xs transition hover:bg-indigo-700"
+                            >
+                              <Video size={13} />
+                              <span>{session.status === "live" ? "Join Live" : "Live Room"}</span>
+                            </Link>
+                            <button
+                              type="button"
+                              onClick={() => setCompleteTarget(session)}
+                              className="inline-flex cursor-pointer items-center gap-1 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white shadow-2xs transition hover:bg-emerald-700"
+                            >
+                              <CheckCircle2 size={13} />
+                              <span>Mark Complete</span>
+                            </button>
+                          </>
                         )}
                         <button
                           type="button"

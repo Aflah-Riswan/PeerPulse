@@ -7,6 +7,7 @@ export const ROUTES = {
   SKILL_EXCHANGE: "/skill-exchange",
   MY_LEARNINGS: "/my-learnings",
   MY_TEACHINGS: "/my-teachings",
+  LIVE_ROOM: "/live-room/:sessionId",
   USER_PROFILE: "/profile",
   FORGOT_PASSWORD: "/forgot-password",
   ADMIN_DASHBOARD: "/admin/dashboard",

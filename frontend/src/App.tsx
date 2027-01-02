@@ -6,6 +6,7 @@ import { SignupPage } from "./pages/auth/SignupPage";
 import { HomePage } from "./pages/home/HomePage";
 import { MyLearningsPage } from "./pages/learnings/MyLearningsPage";
 import { SkillExchangePage } from "./pages/skill-exchange/SkillExchangePage";
+import { LiveRoomPage } from "./pages/live-room/LiveRoomPage";
 import { MyTeachingsPage } from "./pages/teachings/MyTeachingsPage";
 import { UserProfilePage } from "./pages/profile/UserProfilePage";
 import { ProtectedRoute } from "./components/guards/ProtectedRoutes";
@@ -77,6 +78,7 @@ export function App() {
           <Route path={ROUTES.SKILL_EXCHANGE} element={<SkillExchangePage />} />
           <Route path={ROUTES.MY_LEARNINGS} element={<MyLearningsPage />} />
           <Route path={ROUTES.MY_TEACHINGS} element={<MyTeachingsPage />} />
+          <Route path={ROUTES.LIVE_ROOM} element={<LiveRoomPage />} />
           <Route path={ROUTES.USER_PROFILE} element={<UserProfilePage />} />
         </Route>
 

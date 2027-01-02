@@ -197,3 +197,21 @@ export interface SubmittedReviewDetails {
   comment: string;
   createdAt: string;
 }
+
+export interface LiveRoomJoinWindow {
+  canJoinNow: boolean;
+  reason: string | null;
+  joinOpensAt: string;
+  joinClosesAt: string;
+  startsAt: string;
+  endsAt: string;
+  secondsUntilOpen: number;
+}
+
+export interface LiveRoomDetails {
+  session: SessionProposalDetails;
+  liveRoomId: string;
+  viewerRole: SessionInitiator;
+  peer: SkillListingCreatorInfo;
+  joinWindow: LiveRoomJoinWindow;
+}
