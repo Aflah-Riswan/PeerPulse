@@ -8,10 +8,35 @@ import type {
 } from "../types/live-room.types";
 
 const RTC_CONFIG: RTCConfiguration = {
+  iceCandidatePoolSize: 8,
   iceServers: [
     { urls: "stun:stun.l.google.com:19302" },
     { urls: "stun:stun1.l.google.com:19302" },
   ],
+};
+
+const MEDIA_CONSTRAINTS: MediaStreamConstraints = {
+  video: {
+    width: { ideal: 1280, max: 1280 },
+    height: { ideal: 720, max: 720 },
+    frameRate: { ideal: 24, max: 30 },
+  },
+  audio: {
+    echoCancellation: true,
+    noiseSuppression: true,
+    autoGainControl: true,
+  },
+};
+
+const applyVideoBitrateCap = async (pc: RTCPeerConnection, maxBitrateBps: number): Promise<void> => {
+  const videoSender = pc.getSenders().find((sender) => sender.track?.kind === "video");
+  if (!videoSender) return;
+  const params = videoSender.getParameters();
+  if (!params.encodings || params.encodings.length === 0) {
+    params.encodings = [{}];
+  }
+  params.encodings[0].maxBitrate = maxBitrateBps;
+  await videoSender.setParameters(params).catch(() => {});
 };
 
 interface UseLiveRoomWebRtcOptions {
@@ -39,7 +64,6 @@ export const useLiveRoomWebRtc = ({
     screenSharing: false,
   });
   const [chatMessages, setChatMessages] = useState<RoomChatMessage[]>([]);
-  const [callElapsedSeconds, setCallElapsedSeconds] = useState(0);
 
   const socketRef = useRef<Socket | null>(null);
   const pcRef = useRef<RTCPeerConnection | null>(null);
@@ -102,6 +126,7 @@ export const useLiveRoomWebRtc = ({
       pcRef.current = pc;
 
       stream?.getTracks().forEach((track) => pc.addTrack(track, stream));
+      void applyVideoBitrateCap(pc, 1_200_000);
 
       pc.onicecandidate = (event) => {
         if (event.candidate) {
@@ -114,7 +139,14 @@ export const useLiveRoomWebRtc = ({
 
       pc.ontrack = (event) => {
         const [firstStream] = event.streams;
-        if (firstStream) setRemoteStream(firstStream);
+        if (firstStream) {
+          setRemoteStream(new MediaStream(firstStream.getTracks()));
+          return;
+        }
+        setRemoteStream((prev) => {
+          const tracks = prev ? [...prev.getTracks(), event.track] : [event.track];
+          return new MediaStream(tracks);
+        });
       };
 
       pc.onconnectionstatechange = () => {
@@ -131,7 +163,10 @@ export const useLiveRoomWebRtc = ({
       let media: MediaStream | null = null;
       if (navigator.mediaDevices?.getUserMedia) {
         try {
-          media = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+          media = await navigator.mediaDevices.getUserMedia(MEDIA_CONSTRAINTS);
+          media.getVideoTracks().forEach((track) => {
+            if ("contentHint" in track) track.contentHint = "motion";
+          });
         } catch (err) {
           if (!cancelled) {
             setMediaError(
@@ -250,14 +285,6 @@ export const useLiveRoomWebRtc = ({
     };
   }, [closePeerConnection, enabled, flushPendingIceCandidates, sessionId]);
 
-  useEffect(() => {
-    if (!enabled) return;
-    const timer = window.setInterval(() => {
-      setCallElapsedSeconds((prev) => prev + 1);
-    }, 1000);
-    return () => window.clearInterval(timer);
-  }, [enabled]);
-
   const toggleMic = () => {
     const next = !micEnabled;
     cameraStreamRef.current?.getAudioTracks().forEach((track) => {
@@ -299,6 +326,7 @@ export const useLiveRoomWebRtc = ({
       }
 
       screenStreamRef.current = screenStream;
+      if ("contentHint" in screenTrack) screenTrack.contentHint = "detail";
       screenTrack.onended = () => {
         void stopScreenShare();
       };
@@ -345,7 +373,6 @@ export const useLiveRoomWebRtc = ({
     screenSharing,
     peerMediaState,
     chatMessages,
-    callElapsedSeconds,
     toggleMic,
     toggleCamera,
     toggleScreenShare,
