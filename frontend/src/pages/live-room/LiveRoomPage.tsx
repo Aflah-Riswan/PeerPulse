@@ -3,6 +3,7 @@ import {
   AlertCircle,
   ArrowLeft,
   BadgeCheck,
+  Bot,
   Calendar,
   CheckCircle2,
   Clock,
@@ -10,13 +11,18 @@ import {
   Loader2,
   Radio,
   RefreshCw,
+  ShieldAlert,
   Star,
   Video,
+  XCircle,
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { AppLayout } from "../../components/layouts/AppLayout";
+import { AssignAiInterviewModal } from "../../components/sessions/AssignAiInterviewModal";
 import { CompleteSessionModal } from "../../components/sessions/CompleteSessionModal";
+import { RejectSessionModal } from "../../components/sessions/RejectSessionModal";
+import { ReportAbuseModal } from "../../components/sessions/ReportAbuseModal";
 import { SessionNotesModal } from "../../components/sessions/SessionNotesModal";
 import { SubmitReviewModal } from "../../components/sessions/SubmitReviewModal";
 import { ROUTES } from "../../constants/routes.constants";
@@ -57,6 +63,9 @@ export const LiveRoomPage = () => {
   const [showCompleteModal, setShowCompleteModal] = useState(false);
   const [showNotesModal, setShowNotesModal] = useState(false);
   const [showReviewModal, setShowReviewModal] = useState(false);
+  const [showAiModal, setShowAiModal] = useState(false);
+  const [showCancelModal, setShowCancelModal] = useState(false);
+  const [showReportModal, setShowReportModal] = useState(false);
   const [hasSubmittedReview, setHasSubmittedReview] = useState(false);
 
   const nowMs = useSessionEndClock(
@@ -72,6 +81,20 @@ export const LiveRoomPage = () => {
       : [],
   );
   const canCompleteSessionNow = canCompleteLiveSession(roomDetails, nowMs);
+  const alreadyReviewed =
+    hasSubmittedReview ||
+    Boolean(
+      roomDetails &&
+      (roomDetails.viewerRole === "mentor"
+        ? roomDetails.hasMentorReviewed
+        : roomDetails.hasStudentReviewed),
+    );
+  const canCancelRoom = Boolean(
+    roomDetails &&
+    (roomDetails.session.status === "pending" ||
+      roomDetails.session.status === "scheduled" ||
+      roomDetails.session.status === "live"),
+  );
 
   const effectiveError = !sessionId ? "Missing session ID." : error;
   const effectiveLoading = Boolean(sessionId) && isLoading;
@@ -319,24 +342,46 @@ export const LiveRoomPage = () => {
                 <div>
                   <h2 className="text-lg font-extrabold text-slate-900">Session Completed</h2>
                   <p className="mt-1 max-w-md text-xs text-slate-600">
-                    This 1-on-1 session has finished. You can review notes or rate your experience
-                    below.
+                    This 1-on-1 session has finished. You can submit your review or view session
+                    details below.
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center justify-center gap-3">
-                  {roomDetails.viewerRole === "student" && !hasSubmittedReview && (
+                  {!alreadyReviewed && (
                     <button
                       type="button"
                       onClick={() => setShowReviewModal(true)}
                       className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-amber-500 px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-amber-600"
                     >
                       <Star size={14} className="fill-white text-white" />
-                      <span>Rate &amp; Review Mentor</span>
+                      <span>
+                        {roomDetails.viewerRole === "mentor"
+                          ? "Review Student"
+                          : "Rate & Review Mentor"}
+                      </span>
                     </button>
                   )}
+                  {roomDetails.viewerRole === "mentor" && (
+                    <button
+                      type="button"
+                      onClick={() => setShowAiModal(true)}
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-indigo-700"
+                    >
+                      <Bot size={14} />
+                      <span>Assign AI Interview</span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setShowReportModal(true)}
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-rose-200 bg-white px-4 py-2.5 text-xs font-bold text-rose-700 transition hover:bg-rose-50"
+                  >
+                    <ShieldAlert size={14} />
+                    <span>Report Abuse</span>
+                  </button>
                   <Link
                     to={backRoute}
-                    className="rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-indigo-700"
+                    className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 transition hover:bg-slate-50"
                   >
                     {backLabel}
                   </Link>
@@ -519,6 +564,30 @@ export const LiveRoomPage = () => {
                   ? "Free Exchange"
                   : `₹${roomDetails.session.feeAmountInr}`}
               </div>
+
+              <div className="flex flex-wrap gap-2 pt-1">
+                {canCancelRoom && (
+                  <button
+                    type="button"
+                    onClick={() => setShowCancelModal(true)}
+                    className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700"
+                  >
+                    <XCircle size={13} />
+                    <span>Cancel Session</span>
+                  </button>
+                )}
+                {roomDetails.session.status !== "pending" &&
+                  roomDetails.session.status !== "rejected" && (
+                    <button
+                      type="button"
+                      onClick={() => setShowReportModal(true)}
+                      className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700 transition hover:bg-rose-100"
+                    >
+                      <ShieldAlert size={13} />
+                      <span>Report Abuse</span>
+                    </button>
+                  )}
+              </div>
             </div>
           </aside>
         </div>
@@ -533,7 +602,7 @@ export const LiveRoomPage = () => {
           onCompleted={(updated) => {
             setRoomDetails((prev) => (prev ? { ...prev, session: updated } : prev));
             setNotice(`Session "${updated.topic}" marked as completed!`);
-            if (roomDetails.viewerRole === "student" && !hasSubmittedReview) {
+            if (!alreadyReviewed) {
               setShowReviewModal(true);
             }
           }}
@@ -558,10 +627,50 @@ export const LiveRoomPage = () => {
         <SubmitReviewModal
           session={modalSession}
           peer={roomDetails.peer}
+          viewerRole={roomDetails.viewerRole}
           onClose={() => setShowReviewModal(false)}
           onSubmitted={(review) => {
             setHasSubmittedReview(true);
             setNotice(`Thank you! Submitted your ${review.rating}-star review.`);
+            if (roomDetails.viewerRole === "mentor") {
+              setShowAiModal(true);
+            }
+          }}
+        />
+      )}
+
+      {showAiModal && modalSession && roomDetails && roomDetails.viewerRole === "mentor" && (
+        <AssignAiInterviewModal
+          session={modalSession}
+          student={roomDetails.peer}
+          onClose={() => setShowAiModal(false)}
+          onAssigned={(updated) => {
+            setRoomDetails((prev) => (prev ? { ...prev, session: updated } : prev));
+            setNotice(`AI interview assigned to ${roomDetails.peer.fullName}!`);
+          }}
+        />
+      )}
+
+      {showCancelModal && modalSession && roomDetails && (
+        <RejectSessionModal
+          session={modalSession}
+          peer={roomDetails.peer}
+          mode="cancel"
+          onClose={() => setShowCancelModal(false)}
+          onCompleted={(updated) => {
+            setRoomDetails((prev) => (prev ? { ...prev, session: updated } : prev));
+            setNotice(`Session "${updated.topic}" has been cancelled.`);
+          }}
+        />
+      )}
+
+      {showReportModal && modalSession && roomDetails && (
+        <ReportAbuseModal
+          session={modalSession}
+          peer={roomDetails.peer}
+          onClose={() => setShowReportModal(false)}
+          onReported={() => {
+            setNotice(`Abuse report submitted for "${roomDetails.session.topic}".`);
           }}
         />
       )}

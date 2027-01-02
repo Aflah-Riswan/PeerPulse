@@ -19,13 +19,23 @@ export type SessionStatus =
 export type EscrowStatus = "none" | "held" | "released" | "refunded" | "disputed";
 export type SessionInitiator = "student" | "mentor";
 
+export type AiInterviewDifficulty =
+  | "Beginner"
+  | "Intermediate"
+  | "Job Interview Level"
+  | "Staff Architect";
+
 export interface AssignedAiTopic {
   topic: string;
-  assignedAt: string;
+  difficulty?: AiInterviewDifficulty;
+  durationMinutes?: number;
+  mentorNote?: string;
+  assignedAt?: string;
 }
 
 export interface SessionReviewSummary {
   id: string;
+  reviewerRole?: SessionInitiator;
   rating: number;
   compliments: string[];
   comment: string;
@@ -59,11 +69,13 @@ export interface BaseSessionItem {
   sessionNotes: string;
   assignedAiTopics: AssignedAiTopic[];
   hasReviewed: boolean;
+  hasMentorReviewed?: boolean;
   endsAt?: string | null;
   canCompleteNow?: boolean;
   createdAt: string;
   updatedAt: string;
   review: SessionReviewSummary | null;
+  mentorReview?: SessionReviewSummary | null;
 }
 
 export interface LearningSessionItem extends BaseSessionItem {
@@ -152,6 +164,7 @@ export interface SessionProposalDetails {
   cancelledBy: SessionInitiator | null;
   liveRoomId: string;
   rejectionReason: string | null;
+  assignedAiTopics?: AssignedAiTopic[];
   endsAt?: string | null;
   canCompleteNow?: boolean;
   createdAt: string;
@@ -195,11 +208,36 @@ export interface SubmittedReviewDetails {
   sessionId: string;
   mentorId: string;
   studentId: string;
+  reviewerRole?: SessionInitiator;
   topic: string;
   rating: number;
   compliments: string[];
   comment: string;
   createdAt: string;
+}
+
+export interface ReportSessionAbusePayload {
+  reason: string;
+  complaintDescription: string;
+}
+
+export interface SessionDisputeDetails {
+  id: string;
+  sessionId: string;
+  complainedBy: string;
+  accusedId: string;
+  disputedAmountInr: number;
+  reason: string;
+  complaintDescription: string;
+  status: "open" | "review" | "resolved";
+  createdAt: string;
+}
+
+export interface AssignAiInterviewPayload {
+  topic: string;
+  difficulty: AiInterviewDifficulty;
+  durationMinutes: number;
+  mentorNote?: string;
 }
 
 export interface LiveRoomJoinWindow {
@@ -220,4 +258,6 @@ export interface LiveRoomDetails {
   viewerRole: SessionInitiator;
   peer: SkillListingCreatorInfo;
   joinWindow: LiveRoomJoinWindow;
+  hasStudentReviewed?: boolean;
+  hasMentorReviewed?: boolean;
 }

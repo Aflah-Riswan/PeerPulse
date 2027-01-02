@@ -2,6 +2,7 @@ import {
   AlertCircle,
   ArrowRight,
   BellRing,
+  Bot,
   CalendarCheck,
   CheckCircle2,
   GraduationCap,
@@ -12,6 +13,7 @@ import {
   Presentation,
   RefreshCw,
   Send,
+  ShieldAlert,
   Star,
   Video,
   Wallet,
@@ -23,11 +25,14 @@ import { PaginationControls } from "../../components/common/PaginationControls";
 import { SessionStatCard } from "../../components/common/SessionStatCard";
 import { AppLayout } from "../../components/layouts/AppLayout";
 import { AcceptScheduleModal } from "../../components/sessions/AcceptScheduleModal";
+import { AssignAiInterviewModal } from "../../components/sessions/AssignAiInterviewModal";
 import { CompleteSessionModal } from "../../components/sessions/CompleteSessionModal";
 import { ReactivateCancelledSessionModal } from "../../components/sessions/ReactivateCancelledSessionModal";
 import { RejectSessionModal } from "../../components/sessions/RejectSessionModal";
+import { ReportAbuseModal } from "../../components/sessions/ReportAbuseModal";
 import { SessionCard } from "../../components/sessions/SessionCard";
 import { SessionNotesModal } from "../../components/sessions/SessionNotesModal";
+import { SubmitReviewModal } from "../../components/sessions/SubmitReviewModal";
 import { OwnListingSideCard } from "../../components/skill-exchange/OwnListingSideCard";
 import { PostListingModal } from "../../components/skill-exchange/PostListingModal";
 import { ProMentorTrackerCard } from "../../components/teachings/ProMentorTrackerCard";
@@ -63,6 +68,9 @@ export const MyTeachingsPage = () => {
   } | null>(null);
   const [reactivateTarget, setReactivateTarget] = useState<TeachingSessionItem | null>(null);
   const [completeTarget, setCompleteTarget] = useState<TeachingSessionItem | null>(null);
+  const [reviewTarget, setReviewTarget] = useState<TeachingSessionItem | null>(null);
+  const [aiTarget, setAiTarget] = useState<TeachingSessionItem | null>(null);
+  const [reportTarget, setReportTarget] = useState<TeachingSessionItem | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
   const { categories: activeCategories } = useSkillCategories();
@@ -557,16 +565,68 @@ export const MyTeachingsPage = () => {
                           <XCircle size={13} />
                           <span>Cancel Session</span>
                         </button>
+                        <button
+                          type="button"
+                          onClick={() => setReportTarget(session)}
+                          className="inline-flex cursor-pointer items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-600 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700"
+                        >
+                          <ShieldAlert size={13} />
+                          <span>Report</span>
+                        </button>
+                      </div>
+                    ) : activeTab === "past" && session.status === "completed" ? (
+                      <div className="flex flex-wrap items-center gap-2">
+                        {session.hasMentorReviewed ? (
+                          <span className="inline-flex items-center gap-1 rounded-xl bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700">
+                            <CheckCircle2 size={13} />
+                            <span>Reviewed Student</span>
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setReviewTarget(session)}
+                            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-amber-500 px-3.5 py-1.5 text-xs font-bold text-white shadow-2xs transition hover:bg-amber-600"
+                          >
+                            <Star size={13} className="fill-white text-white" />
+                            <span>Review Student</span>
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => setAiTarget(session)}
+                          className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-1.5 text-xs font-bold text-white shadow-2xs transition hover:bg-indigo-700"
+                        >
+                          <Bot size={13} />
+                          <span>Assign AI Interview</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setReportTarget(session)}
+                          className="inline-flex cursor-pointer items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-600 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700"
+                        >
+                          <ShieldAlert size={13} />
+                          <span>Report</span>
+                        </button>
                       </div>
                     ) : activeTab === "past" && session.status === "cancelled" ? (
-                      <button
-                        type="button"
-                        onClick={() => setReactivateTarget(session)}
-                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-1.5 text-xs font-bold text-white shadow-2xs transition hover:bg-indigo-700"
-                      >
-                        <RefreshCw size={13} />
-                        <span>Activate / Reschedule</span>
-                      </button>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setReactivateTarget(session)}
+                          className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-1.5 text-xs font-bold text-white shadow-2xs transition hover:bg-indigo-700"
+                        >
+                          <RefreshCw size={13} />
+                          <span>Activate / Reschedule</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setReportTarget(session)}
+                          className="inline-flex cursor-pointer items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-600 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700"
+                        >
+                          <ShieldAlert size={13} />
+                          <span>Report</span>
+                        </button>
+                      </div>
                     ) : null
                   }
                 />
@@ -707,12 +767,61 @@ export const MyTeachingsPage = () => {
           peerRoleLabel="Student"
           onClose={() => setCompleteTarget(null)}
           onCompleted={(details) => {
+            const completedSession = completeTarget;
             refetchAll();
             setActiveTab("past");
             setSessionPage(1);
             setNotice(
-              `Session "${details.topic}" marked completed! Your Free Sessions & Pro Mentor stats have been updated.`,
+              `Session "${details.topic}" marked completed! Rate ${completedSession.student.fullName}'s grasp and assign an AI interview next.`,
             );
+            setReviewTarget({
+              ...completedSession,
+              status: "completed",
+              sessionNotes: details.sessionNotes,
+            });
+          }}
+        />
+      )}
+
+      {reviewTarget && (
+        <SubmitReviewModal
+          session={reviewTarget}
+          peer={reviewTarget.student}
+          viewerRole="mentor"
+          onClose={() => setReviewTarget(null)}
+          onSubmitted={() => {
+            const reviewedSession = reviewTarget;
+            refetchAll();
+            setNotice(
+              `Student review saved for ${reviewedSession.student.fullName}. Configure their AI mock interview below.`,
+            );
+            setAiTarget(reviewedSession);
+          }}
+        />
+      )}
+
+      {aiTarget && (
+        <AssignAiInterviewModal
+          session={aiTarget}
+          student={aiTarget.student}
+          onClose={() => setAiTarget(null)}
+          onAssigned={(updated) => {
+            refetchAll();
+            setNotice(
+              `Assigned AI Interview (${updated.assignedAiTopics?.[updated.assignedAiTopics.length - 1]?.topic ?? updated.topic}) to ${aiTarget.student.fullName}.`,
+            );
+          }}
+        />
+      )}
+
+      {reportTarget && (
+        <ReportAbuseModal
+          session={reportTarget}
+          peer={reportTarget.student}
+          onClose={() => setReportTarget(null)}
+          onReported={() => {
+            refetchAll();
+            setNotice(`Abuse report submitted for "${reportTarget.topic}".`);
           }}
         />
       )}

@@ -45,6 +45,8 @@ export const API_ENDPOINTS = {
     COMPLETE_SESSION: (id: string) => `/sessions/${id}/complete`,
     UPDATE_SESSION_NOTES: (id: string) => `/sessions/${id}/notes`,
     SUBMIT_SESSION_REVIEW: (id: string) => `/sessions/${id}/review`,
+    REPORT_SESSION: (id: string) => `/sessions/${id}/report`,
+    ASSIGN_AI_INTERVIEW: (id: string) => `/sessions/${id}/assign-ai-interview`,
     LIVE_ROOM_DETAILS: (id: string) => `/sessions/${id}/room`,
     JOIN_LIVE_ROOM: (id: string) => `/sessions/${id}/join`,
     CREATE_LEARNING_REQUEST: "/sessions/listings/learning-requests",

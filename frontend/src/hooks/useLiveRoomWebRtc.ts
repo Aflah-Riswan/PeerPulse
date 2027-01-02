@@ -106,7 +106,7 @@ const acquireLocalMediaWithFallback = async (): Promise<AcquiredMediaResult> => 
 interface UseLiveRoomWebRtcOptions {
   sessionId: string;
   enabled: boolean;
-  onRemoteSessionEnded?: () => void;
+  onRemoteSessionEnded?: (payload?: { status?: "completed" | "cancelled" }) => void;
 }
 
 export const useLiveRoomWebRtc = ({
@@ -385,9 +385,12 @@ export const useLiveRoomWebRtc = ({
         closePeerConnection();
       });
 
-      socket.on("room:session-ended", () => {
-        remoteEndCallbackRef.current?.();
-      });
+      socket.on(
+        "room:session-ended",
+        (payload?: { status?: "completed" | "cancelled" }) => {
+          remoteEndCallbackRef.current?.(payload);
+        },
+      );
     };
 
     void startRoomConnection();
@@ -517,8 +520,8 @@ export const useLiveRoomWebRtc = ({
       socketRef.current.emit("room:chat-send", { sessionId, text }, resolve);
     });
 
-  const notifySessionEnded = () => {
-    socketRef.current?.emit("room:session-ended", { sessionId });
+  const notifySessionEnded = (status: "completed" | "cancelled" = "completed") => {
+    socketRef.current?.emit("room:session-ended", { sessionId, status });
   };
 
   const reconnectSession = () => {
