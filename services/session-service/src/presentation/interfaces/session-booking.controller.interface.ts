@@ -10,6 +10,8 @@ export interface ISessionBookingController {
   completeSession(req: Request, res: Response, next: NextFunction): Promise<void>;
   updateSessionNotes(req: Request, res: Response, next: NextFunction): Promise<void>;
   submitReview(req: Request, res: Response, next: NextFunction): Promise<void>;
+  reportSessionAbuse(req: Request, res: Response, next: NextFunction): Promise<void>;
+  assignAiInterview(req: Request, res: Response, next: NextFunction): Promise<void>;
   getLiveRoomDetails(req: Request, res: Response, next: NextFunction): Promise<void>;
   joinLiveRoom(req: Request, res: Response, next: NextFunction): Promise<void>;
 }

@@ -1,3 +1,4 @@
+import type { SessionInitiator } from "../../../domain/types/session-domain.types.js";
 import { AppError } from "../../../errors/app.error.js";
 import type { IUserDirectoryGateway } from "../../interfaces/gateways/user-directory.gateway.interface.js";
 import type { IReviewRepository } from "../../interfaces/repositories/review.repository.interface.js";
@@ -23,21 +24,27 @@ export class SubmitSessionReviewUseCase implements ISubmitSessionReviewUseCase {
       throw new AppError("Session not found", 404);
     }
 
-    if (existing.studentId !== input.studentId) {
-      throw new AppError("Only the student can submit a review for this session", 403);
+    if (existing.studentId !== input.userId && existing.mentorId !== input.userId) {
+      throw new AppError("You do not have permission to review this session", 403);
     }
 
     if (existing.status !== "completed") {
       throw new AppError("You can only review completed sessions", 400);
     }
 
-    if (existing.hasReviewed) {
+    const reviewerRole: SessionInitiator =
+      existing.studentId === input.userId ? "student" : "mentor";
+
+    if (reviewerRole === "student" && existing.hasReviewed) {
       throw new AppError("You have already reviewed this session", 409);
     }
 
-    const existingReviews = await this.reviewRepository.findBySessionIds([existing.id]);
+    const existingReviews = await this.reviewRepository.findBySessionIds(
+      [existing.id],
+      reviewerRole
+    );
     if (existingReviews.length > 0) {
-      throw new AppError("You have already reviewed this session", 409);
+      throw new AppError("You have already submitted your review for this session", 409);
     }
 
     const compliments = Array.from(
@@ -51,6 +58,7 @@ export class SubmitSessionReviewUseCase implements ISubmitSessionReviewUseCase {
           sessionId: existing.id,
           mentorId: existing.mentorId,
           studentId: existing.studentId,
+          reviewerRole,
           topic: existing.topic,
           rating: input.rating,
           compliments,
@@ -59,20 +67,23 @@ export class SubmitSessionReviewUseCase implements ISubmitSessionReviewUseCase {
         tx
       );
 
-      await this.sessionRepository.updateById(existing.id, { hasReviewed: true }, tx);
+      if (reviewerRole === "student") {
+        await this.sessionRepository.updateById(existing.id, { hasReviewed: true }, tx);
+      }
 
       return review;
     });
 
+    const targetUserId = reviewerRole === "student" ? existing.mentorId : existing.studentId;
     try {
       await this.userDirectoryGateway.updateUserSessionStats({
-        userId: existing.mentorId,
+        userId: targetUserId,
         incrementSessionsCompleted: false,
-        rating: input.rating,
+        ...(reviewerRole === "student" ? { rating: input.rating } : {}),
         reputationDelta: input.rating >= 4 ? 15 : 5
       });
     } catch (error) {
-      console.warn("Failed to sync mentor review stats via gRPC:", error);
+      console.warn("Failed to sync review stats via gRPC:", error);
     }
 
     return {
@@ -80,6 +91,7 @@ export class SubmitSessionReviewUseCase implements ISubmitSessionReviewUseCase {
       sessionId: createdReview.sessionId,
       mentorId: createdReview.mentorId,
       studentId: createdReview.studentId,
+      reviewerRole: createdReview.reviewerRole,
       topic: createdReview.topic,
       rating: createdReview.rating,
       compliments: createdReview.compliments,

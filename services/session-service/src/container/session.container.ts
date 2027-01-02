@@ -11,6 +11,7 @@ import { GetMyPastSessionsUseCase } from "../application/use-cases/learnings/get
 import { GetMyUpcomingClassesUseCase } from "../application/use-cases/learnings/get-my-upcoming-classes.use-case.js";
 import { UpdateMyRequestUseCase } from "../application/use-cases/learnings/update-my-request.use-case.js";
 import { AcceptSessionProposalUseCase } from "../application/use-cases/sessions/accept-session-proposal.use-case.js";
+import { AssignAiInterviewUseCase } from "../application/use-cases/sessions/assign-ai-interview.use-case.js";
 import { BookSessionUseCase } from "../application/use-cases/sessions/book-session.use-case.js";
 import { CancelSessionUseCase } from "../application/use-cases/sessions/cancel-session.use-case.js";
 import { CompleteSessionUseCase } from "../application/use-cases/sessions/complete-session.use-case.js";
@@ -19,6 +20,7 @@ import { JoinLiveRoomUseCase } from "../application/use-cases/sessions/join-live
 import { OfferToTeachUseCase } from "../application/use-cases/sessions/offer-to-teach.use-case.js";
 import { ReactivateCancelledSessionUseCase } from "../application/use-cases/sessions/reactivate-cancelled-session.use-case.js";
 import { RejectSessionProposalUseCase } from "../application/use-cases/sessions/reject-session-proposal.use-case.js";
+import { ReportSessionAbuseUseCase } from "../application/use-cases/sessions/report-session-abuse.use-case.js";
 import { SubmitSessionReviewUseCase } from "../application/use-cases/sessions/submit-session-review.use-case.js";
 import { UpdateSessionNotesUseCase } from "../application/use-cases/sessions/update-session-notes.use-case.js";
 import { CreateLearningRequestUseCase } from "../application/use-cases/skill-listings/create-learning-request.use-case.js";
@@ -40,6 +42,7 @@ import { esClient } from "../infrastructure/elasticsearch/elasticsearch.js";
 import { SkillListingSearchClient } from "../infrastructure/elasticsearch/skill-listing-search.client.js";
 import { UserGrpcClient } from "../infrastructure/grpc/clients/user-grpc.client.js";
 import { ReviewRepository } from "../infrastructure/repositories/review.repository.js";
+import { DisputeRepository } from "../infrastructure/repositories/dispute.repository.js";
 import { SessionRepository } from "../infrastructure/repositories/session.repository.js";
 import { SkillCategoryRepository } from "../infrastructure/repositories/skill-category.repository.js";
 import { SkillListingRepository } from "../infrastructure/repositories/skill-listing.repository.js";
@@ -53,6 +56,7 @@ export const skillListingRepository = new SkillListingRepository();
 export const skillCategoryRepository = new SkillCategoryRepository();
 export const sessionRepository = new SessionRepository();
 export const reviewRepository = new ReviewRepository();
+export const disputeRepository = new DisputeRepository();
 export const userGrpcClient = new UserGrpcClient(env.USER_SERVICE_GRPC_URL, env.GRPC_TIMEOUT_MS);
 export const skillListingSearchClient = new SkillListingSearchClient(esClient);
 
@@ -241,8 +245,23 @@ const submitSessionReviewUseCase = new SubmitSessionReviewUseCase(
   { run: runInTransaction }
 );
 
-export const joinLiveRoomUseCase = new JoinLiveRoomUseCase(sessionRepository, userGrpcClient);
-const getLiveRoomDetailsUseCase = new GetLiveRoomDetailsUseCase(sessionRepository, userGrpcClient);
+const reportSessionAbuseUseCase = new ReportSessionAbuseUseCase(
+  sessionRepository,
+  disputeRepository,
+  { run: runInTransaction }
+);
+const assignAiInterviewUseCase = new AssignAiInterviewUseCase(sessionRepository);
+
+export const joinLiveRoomUseCase = new JoinLiveRoomUseCase(
+  sessionRepository,
+  userGrpcClient,
+  reviewRepository
+);
+const getLiveRoomDetailsUseCase = new GetLiveRoomDetailsUseCase(
+  sessionRepository,
+  userGrpcClient,
+  reviewRepository
+);
 export const sessionBookingController = new SessionBookingController(
   bookSessionUseCase,
   offerToTeachUseCase,
@@ -254,5 +273,7 @@ export const sessionBookingController = new SessionBookingController(
   updateSessionNotesUseCase,
   submitSessionReviewUseCase,
   joinLiveRoomUseCase,
-  getLiveRoomDetailsUseCase
+  getLiveRoomDetailsUseCase,
+  reportSessionAbuseUseCase,
+  assignAiInterviewUseCase
 );

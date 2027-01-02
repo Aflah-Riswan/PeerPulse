@@ -154,7 +154,7 @@ model Session {
   updatedAt        DateTime      @updatedAt @map("updated_at")
 
   listing  SkillListing? @relation(fields: [listingId], references: [id], onDelete: SetNull)
-  review   Review?
+  reviews  Review[]
   disputes Dispute[]
 
   @@index([studentId, status])
@@ -164,20 +164,23 @@ model Session {
 }
 
 model Review {
-  id          String   @id @default(uuid()) @db.Uuid
-  sessionId   String   @unique @map("session_id") @db.Uuid
-  mentorId    String   @map("mentor_id")
-  studentId   String   @map("student_id")
-  topic       String
-  rating      Int
-  compliments String[] @default([])
-  comment     String   @default("")
-  createdAt   DateTime @default(now()) @map("created_at")
-  updatedAt   DateTime @updatedAt @map("updated_at")
+  id           String           @id @default(uuid()) @db.Uuid
+  sessionId    String           @map("session_id") @db.Uuid
+  mentorId     String           @map("mentor_id")
+  studentId    String           @map("student_id")
+  reviewerRole SessionInitiator @default(student) @map("reviewer_role")
+  topic        String
+  rating       Int
+  compliments  String[]         @default([])
+  comment      String           @default("")
+  createdAt    DateTime         @default(now()) @map("created_at")
+  updatedAt    DateTime         @updatedAt @map("updated_at")
 
   session Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
 
+  @@unique([sessionId, reviewerRole])
   @@index([mentorId, createdAt])
+  @@index([studentId, createdAt])
   @@map("reviews")
 }
 

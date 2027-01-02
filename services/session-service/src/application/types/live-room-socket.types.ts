@@ -72,7 +72,11 @@ export interface ServerToClientEvents {
   "room:peer-left": (payload: { userId: string; fullName: string }) => void;
   "room:peer-media-state": (payload: LiveRoomMediaState & { userId: string }) => void;
   "room:chat-message": (message: RoomChatMessage) => void;
-  "room:session-ended": (payload: { endedByUserId: string; endedByName: string }) => void;
+  "room:session-ended": (payload: {
+    endedByUserId: string;
+    endedByName: string;
+    status?: "completed" | "cancelled";
+  }) => void;
   "webrtc:offer": (payload: { fromUserId: string; sdp: WebRtcSdpPayload["sdp"] }) => void;
   "webrtc:answer": (payload: { fromUserId: string; sdp: WebRtcSdpPayload["sdp"] }) => void;
   "webrtc:ice-candidate": (payload: {
@@ -89,7 +93,10 @@ export interface ClientToServerEvents {
     payload: RoomChatSendPayload,
     callback: (ack: RoomChatSendAck) => void
   ) => void;
-  "room:session-ended": (payload: { sessionId: string }) => void;
+  "room:session-ended": (payload: {
+    sessionId: string;
+    status?: "completed" | "cancelled";
+  }) => void;
   "webrtc:offer": (payload: WebRtcSdpPayload) => void;
   "webrtc:answer": (payload: WebRtcSdpPayload) => void;
   "webrtc:ice-candidate": (payload: WebRtcIceCandidatePayload) => void;

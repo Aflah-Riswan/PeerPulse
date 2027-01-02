@@ -1,19 +1,23 @@
 import type { NextFunction, Request, Response } from "express";
 import type { IAcceptSessionProposalUseCase } from "../../application/interfaces/use-cases/accept-session-proposal.use-case.interface.js";
+import type { IAssignAiInterviewUseCase } from "../../application/interfaces/use-cases/assign-ai-interview.use-case.interface.js";
 import type { IBookSessionUseCase } from "../../application/interfaces/use-cases/book-session.use-case.interface.js";
 import type { ICancelSessionUseCase } from "../../application/interfaces/use-cases/cancel-session.use-case.interface.js";
 import type { ICompleteSessionUseCase } from "../../application/interfaces/use-cases/complete-session.use-case.interface.js";
 import type { IOfferToTeachUseCase } from "../../application/interfaces/use-cases/offer-to-teach.use-case.interface.js";
 import type { IReactivateCancelledSessionUseCase } from "../../application/interfaces/use-cases/reactivate-cancelled-session.use-case.interface.js";
 import type { IRejectSessionProposalUseCase } from "../../application/interfaces/use-cases/reject-session-proposal.use-case.interface.js";
+import type { IReportSessionAbuseUseCase } from "../../application/interfaces/use-cases/report-session-abuse.use-case.interface.js";
 import type { ISubmitSessionReviewUseCase } from "../../application/interfaces/use-cases/submit-session-review.use-case.interface.js";
 import type { IUpdateSessionNotesUseCase } from "../../application/interfaces/use-cases/update-session-notes.use-case.interface.js";
 import type {
   AcceptSessionBody,
+  AssignAiInterviewBody,
   BookSessionBody,
   CompleteSessionBody,
   OfferTeachBody,
   ReactivateSessionBody,
+  ReportSessionAbuseBody,
   SubmitSessionReviewBody,
   UpdateSessionNotesBody
 } from "../../application/types/session-booking.types.js";
@@ -34,7 +38,9 @@ export class SessionBookingController implements ISessionBookingController {
     private readonly updateSessionNotesUseCase: IUpdateSessionNotesUseCase,
     private readonly submitSessionReviewUseCase: ISubmitSessionReviewUseCase,
     private readonly joinLiveRoomUseCase: IJoinLiveRoomUseCase,
-    private readonly getLiveRoomDetailsUseCase: IGetLiveRoomDetailsUseCase
+    private readonly getLiveRoomDetailsUseCase: IGetLiveRoomDetailsUseCase,
+    private readonly reportSessionAbuseUseCase: IReportSessionAbuseUseCase,
+    private readonly assignAiInterviewUseCase: IAssignAiInterviewUseCase
   ) {}
 
   private getUserId(req: Request): string {
@@ -215,13 +221,53 @@ export class SessionBookingController implements ISessionBookingController {
       const review = await this.submitSessionReviewUseCase.execute({
         ...body,
         sessionId: id,
-        studentId: this.getUserId(req)
+        userId: this.getUserId(req)
       });
 
       res.status(201).json({
         success: true,
         message: "Review submitted successfully",
         data: review
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  reportSessionAbuse = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const { id } = req.validatedParams as { id: string };
+      const body = req.body as ReportSessionAbuseBody;
+      const report = await this.reportSessionAbuseUseCase.execute({
+        ...body,
+        sessionId: id,
+        userId: this.getUserId(req)
+      });
+
+      res.status(201).json({
+        success: true,
+        message: "Abuse report submitted to moderation team",
+        data: report
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  assignAiInterview = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const { id } = req.validatedParams as { id: string };
+      const body = req.body as AssignAiInterviewBody;
+      const updated = await this.assignAiInterviewUseCase.execute({
+        ...body,
+        sessionId: id,
+        mentorId: this.getUserId(req)
+      });
+
+      res.status(200).json({
+        success: true,
+        message: "AI interview assigned to student successfully",
+        data: updated
       });
     } catch (error) {
       next(error);

@@ -241,7 +241,8 @@ export const attachLiveRoomSocketServer = (
       if (!participant) return;
       socket.to(roomKeyFor(payload.sessionId)).emit("room:session-ended", {
         endedByUserId: participant.userId,
-        endedByName: participant.fullName
+        endedByName: participant.fullName,
+        ...(payload.status ? { status: payload.status } : {})
       });
     });
 

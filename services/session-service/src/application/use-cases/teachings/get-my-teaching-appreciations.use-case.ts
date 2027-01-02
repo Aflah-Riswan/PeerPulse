@@ -16,7 +16,7 @@ export class GetMyTeachingAppreciationsUseCase implements IGetMyTeachingApprecia
 
   async execute(query: GetAppreciationsQuery): Promise<TeachingAppreciationsListResult> {
     const result = await this.reviewRepository.findPaginated(
-      { mentorId: query.userId },
+      { mentorId: query.userId, reviewerRole: "student" },
       query.page,
       query.limit,
       { createdAt: "desc" }
