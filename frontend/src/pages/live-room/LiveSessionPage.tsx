@@ -42,6 +42,25 @@ import { formatTime12h } from "../../utils/schedule.utils";
 
 type SidebarTab = "chat" | "info";
 
+const CallTimerBadge = ({ active }: { active: boolean }) => {
+  const [seconds, setSeconds] = useState(0);
+
+  useEffect(() => {
+    if (!active) return;
+    const timer = window.setInterval(() => {
+      setSeconds((prev) => prev + 1);
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [active]);
+
+  return (
+    <div className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-bold text-slate-200">
+      <Clock size={13} className="text-rose-400" />
+      <span className="font-mono">{formatCallClock(seconds)}</span>
+    </div>
+  );
+};
+
 export const LiveSessionPage = () => {
   const { sessionId = "" } = useParams<{ sessionId: string }>();
   const navigate = useNavigate();
@@ -125,7 +144,6 @@ export const LiveSessionPage = () => {
     screenSharing,
     peerMediaState,
     chatMessages,
-    callElapsedSeconds,
     toggleMic,
     toggleCamera,
     toggleScreenShare,
@@ -230,10 +248,7 @@ export const LiveSessionPage = () => {
         </div>
 
         <div className="flex items-center gap-2.5">
-          <div className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-bold text-slate-200">
-            <Clock size={13} className="text-rose-400" />
-            <span className="font-mono">{formatCallClock(callElapsedSeconds)}</span>
-          </div>
+          <CallTimerBadge active={isLiveActive} />
 
           <span
             className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold ${
