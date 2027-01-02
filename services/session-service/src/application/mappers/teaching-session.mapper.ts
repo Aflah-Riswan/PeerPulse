@@ -7,17 +7,18 @@ import type {
 import type { TeachingAppreciationItem, TeachingSessionItem } from "../types/my-teachings.types.js";
 import type { UserProfileSummary } from "../types/user-directory.types.js";
 import { getSessionCompletionWindow } from "../use-cases/sessions/live-room-window.helper.js";
+import { toReviewSummary, type SessionReviewPair } from "./session-booking.mapper.js";
 import { defaultCreatorInfo, toCreatorInfo } from "./skill-listing.mapper.js";
 
 export const toSessionWithStudent = (
   session: SessionEntity,
   studentById: Map<string, UserProfileSummary>,
-  reviewBySessionId: Map<string, ReviewEntity>,
+  reviewPairBySessionId: Map<string, SessionReviewPair>,
   listingStatusById?: Map<string, SkillListingStatus>,
   listingTypeById?: Map<string, SkillListingType>
 ): TeachingSessionItem => {
   const student = studentById.get(session.studentId);
-  const review = reviewBySessionId.get(session.id);
+  const reviewPair = reviewPairBySessionId.get(session.id);
   const completionWindow = getSessionCompletionWindow(session);
 
   return {
@@ -46,21 +47,15 @@ export const toSessionWithStudent = (
     rejectionReason: session.rejectionReason,
     sessionNotes: session.sessionNotes,
     assignedAiTopics: session.assignedAiTopics,
-    hasReviewed: session.hasReviewed,
+    hasReviewed: Boolean(reviewPair?.studentReview) || session.hasReviewed,
+    hasMentorReviewed: Boolean(reviewPair?.mentorReview),
     endsAt: completionWindow.endsAt,
     canCompleteNow: completionWindow.canCompleteNow,
     createdAt: session.createdAt,
     updatedAt: session.updatedAt,
     student: student ? toCreatorInfo(student) : defaultCreatorInfo(session.studentId),
-    review: review
-      ? {
-          id: review.id,
-          rating: review.rating,
-          compliments: review.compliments,
-          comment: review.comment,
-          createdAt: review.createdAt
-        }
-      : null,
+    review: toReviewSummary(reviewPair?.studentReview),
+    mentorReview: toReviewSummary(reviewPair?.mentorReview),
     listingStatus: session.listingId ? (listingStatusById?.get(session.listingId) ?? null) : null,
     listingType: session.listingId ? (listingTypeById?.get(session.listingId) ?? null) : null
   };

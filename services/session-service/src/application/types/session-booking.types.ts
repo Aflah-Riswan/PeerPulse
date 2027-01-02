@@ -1,4 +1,7 @@
 import type {
+  AiInterviewDifficulty,
+  AssignedAiTopic,
+  DisputeStatus,
   EscrowStatus,
   PricingType,
   SessionInitiator,
@@ -96,6 +99,7 @@ export interface SessionProposalDetails {
   cancelledBy: SessionInitiator | null;
   liveRoomId: string;
   rejectionReason: string | null;
+  assignedAiTopics: AssignedAiTopic[];
   endsAt: Date | null;
   canCompleteNow: boolean;
   createdAt: Date;
@@ -135,7 +139,7 @@ export interface SubmitSessionReviewBody {
 
 export interface SubmitSessionReviewInput extends SubmitSessionReviewBody {
   sessionId: string;
-  studentId: string;
+  userId: string;
 }
 
 export interface SessionReviewDetails {
@@ -143,11 +147,46 @@ export interface SessionReviewDetails {
   sessionId: string;
   mentorId: string;
   studentId: string;
+  reviewerRole: SessionInitiator;
   topic: string;
   rating: number;
   compliments: string[];
   comment: string;
   createdAt: Date;
+}
+
+export interface ReportSessionAbuseBody {
+  reason: string;
+  complaintDescription: string;
+}
+
+export interface ReportSessionAbuseInput extends ReportSessionAbuseBody {
+  sessionId: string;
+  userId: string;
+}
+
+export interface SessionDisputeDetails {
+  id: string;
+  sessionId: string;
+  complainedBy: string;
+  accusedId: string;
+  disputedAmountInr: number;
+  reason: string;
+  complaintDescription: string;
+  status: DisputeStatus;
+  createdAt: Date;
+}
+
+export interface AssignAiInterviewBody {
+  topic: string;
+  difficulty: AiInterviewDifficulty;
+  durationMinutes: number;
+  mentorNote?: string;
+}
+
+export interface AssignAiInterviewInput extends AssignAiInterviewBody {
+  sessionId: string;
+  mentorId: string;
 }
 export interface LiveRoomSessionAccessInput {
   sessionId: string;
@@ -172,4 +211,6 @@ export interface LiveRoomDetails {
   viewerRole: SessionInitiator;
   peer: SkillListingCreatorInfo;
   joinWindow: LiveRoomJoinWindow;
+  hasStudentReviewed?: boolean;
+  hasMentorReviewed?: boolean;
 }

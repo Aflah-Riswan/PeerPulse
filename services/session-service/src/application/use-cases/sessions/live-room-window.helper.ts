@@ -1,6 +1,7 @@
 import { SessionEntity } from "../../../domain/entities/session.entity.js";
 import { env } from "../../../infrastructure/config/env.js";
 import { ISessionRepository } from "../../interfaces/repositories/session.repository.interface.js";
+import type { IReviewRepository } from "../../interfaces/repositories/review.repository.interface.js";
 import { toSessionProposalDetails } from "../../mappers/session-booking.mapper.js";
 import { defaultCreatorInfo, toCreatorInfo } from "../../mappers/skill-listing.mapper.js";
 import type { LiveRoomDetails, LiveRoomJoinWindow } from "../../types/session-booking.types.js";
@@ -120,17 +121,27 @@ export const buildLiveRoomDetails = async (
   session: SessionEntity,
   userId: string,
   userDirectoryGateway: IUserDirectoryGateway,
-  joinWindow: LiveRoomJoinWindow = getLiveRoomJoinWindow(session)
+  joinWindow: LiveRoomJoinWindow = getLiveRoomJoinWindow(session),
+  reviewRepository?: IReviewRepository
 ): Promise<LiveRoomDetails> => {
   const viewerRole: SessionInitiator = session.studentId === userId ? "student" : "mentor";
   const peerId = viewerRole === "student" ? session.mentorId : session.studentId;
-  const peerProfile = await userDirectoryGateway.getUserById(peerId).catch(() => null);
+  const [peerProfile, sessionReviews] = await Promise.all([
+    userDirectoryGateway.getUserById(peerId).catch(() => null),
+    reviewRepository ? reviewRepository.findBySessionIds([session.id]) : Promise.resolve([])
+  ]);
+
+  const hasStudentReviewed =
+    session.hasReviewed || sessionReviews.some((review) => review.reviewerRole !== "mentor");
+  const hasMentorReviewed = sessionReviews.some((review) => review.reviewerRole === "mentor");
 
   return {
     session: toSessionProposalDetails(session),
     liveRoomId: session.liveRoomId,
     viewerRole,
     peer: peerProfile ? toCreatorInfo(peerProfile) : defaultCreatorInfo(peerId),
-    joinWindow
+    joinWindow,
+    hasStudentReviewed,
+    hasMentorReviewed
   };
 };

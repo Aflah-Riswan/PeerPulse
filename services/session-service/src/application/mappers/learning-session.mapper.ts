@@ -1,34 +1,23 @@
-import type { ReviewEntity } from "../../domain/entities/review.entity.js";
 import type { SessionEntity } from "../../domain/entities/session.entity.js";
 import type {
   SkillListingStatus,
   SkillListingType
 } from "../../domain/types/session-domain.types.js";
-import type { LearningSessionItem, SessionReviewSummary } from "../types/my-learnings.types.js";
+import type { LearningSessionItem } from "../types/my-learnings.types.js";
 import type { UserProfileSummary } from "../types/user-directory.types.js";
 import { getSessionCompletionWindow } from "../use-cases/sessions/live-room-window.helper.js";
+import { toReviewSummary, type SessionReviewPair } from "./session-booking.mapper.js";
 import { defaultCreatorInfo, toCreatorInfo } from "./skill-listing.mapper.js";
-
-const toReviewSummary = (review?: ReviewEntity): SessionReviewSummary | null => {
-  if (!review) return null;
-  return {
-    id: review.id,
-    rating: review.rating,
-    compliments: review.compliments,
-    comment: review.comment,
-    createdAt: review.createdAt
-  };
-};
 
 export const toSessionWithMentor = (
   session: SessionEntity,
   mentorById: Map<string, UserProfileSummary>,
-  reviewBySessionId: Map<string, ReviewEntity>,
+  reviewPairBySessionId: Map<string, SessionReviewPair>,
   listingStatusById?: Map<string, SkillListingStatus>,
   listingTypeById?: Map<string, SkillListingType>
 ): LearningSessionItem => {
   const mentor = mentorById.get(session.mentorId);
-  const review = reviewBySessionId.get(session.id);
+  const reviewPair = reviewPairBySessionId.get(session.id);
   const completionWindow = getSessionCompletionWindow(session);
 
   return {
@@ -57,13 +46,15 @@ export const toSessionWithMentor = (
     rejectionReason: session.rejectionReason,
     sessionNotes: session.sessionNotes,
     assignedAiTopics: session.assignedAiTopics,
-    hasReviewed: session.hasReviewed,
+    hasReviewed: Boolean(reviewPair?.studentReview) || session.hasReviewed,
+    hasMentorReviewed: Boolean(reviewPair?.mentorReview),
     endsAt: completionWindow.endsAt,
     canCompleteNow: completionWindow.canCompleteNow,
     createdAt: session.createdAt,
     updatedAt: session.updatedAt,
     mentor: mentor ? toCreatorInfo(mentor) : defaultCreatorInfo(session.mentorId),
-    review: toReviewSummary(review),
+    review: toReviewSummary(reviewPair?.studentReview),
+    mentorReview: toReviewSummary(reviewPair?.mentorReview),
     listingStatus: session.listingId ? (listingStatusById?.get(session.listingId) ?? null) : null,
     listingType: session.listingId ? (listingTypeById?.get(session.listingId) ?? null) : null
   };

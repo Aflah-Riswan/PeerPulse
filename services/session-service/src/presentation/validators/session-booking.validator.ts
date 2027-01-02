@@ -88,3 +88,27 @@ export const submitSessionReviewSchema = z.object({
   compliments: z.array(z.string().trim().min(1).max(60)).max(8).optional().default([]),
   comment: z.string().trim().max(1000).optional().default("")
 });
+
+export const reportSessionAbuseSchema = z.object({
+  reason: z.string().trim().min(3, "Please select or enter a report reason").max(120),
+  complaintDescription: z
+    .string()
+    .trim()
+    .min(10, "Please describe what happened (at least 10 characters)")
+    .max(2000)
+});
+
+export const assignAiInterviewSchema = z.object({
+  topic: z.string().trim().min(2, "Please provide an interview topic").max(160),
+  difficulty: z
+    .enum(["Beginner", "Intermediate", "Job Interview Level", "Staff Architect"])
+    .optional()
+    .default("Job Interview Level"),
+  durationMinutes: z.coerce
+    .number()
+    .int()
+    .refine((value) => [15, 30, 45, 60].includes(value), "Duration must be 15, 30, 45, or 60 mins")
+    .optional()
+    .default(30),
+  mentorNote: z.string().trim().max(1000).optional().default("")
+});

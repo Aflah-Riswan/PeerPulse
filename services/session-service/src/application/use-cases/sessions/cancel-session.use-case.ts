@@ -24,8 +24,12 @@ export class CancelSessionUseCase implements ICancelSessionUseCase {
       throw new AppError("Session not found", 404);
     }
 
-    if (existing.status !== "pending" && existing.status !== "scheduled") {
-      throw new AppError("Only pending or scheduled sessions can be cancelled", 400);
+    if (
+      existing.status !== "pending" &&
+      existing.status !== "scheduled" &&
+      existing.status !== "live"
+    ) {
+      throw new AppError("Only pending, scheduled, or live sessions can be cancelled", 400);
     }
 
     if (existing.status === "pending") {
@@ -51,7 +55,11 @@ export class CancelSessionUseCase implements ICancelSessionUseCase {
       throw new AppError("Session not found", 404);
     }
 
-    if (existing.status === "scheduled" && existing.listingId && this.skillListingRepository) {
+    if (
+      (existing.status === "scheduled" || existing.status === "live") &&
+      existing.listingId &&
+      this.skillListingRepository
+    ) {
       const listing = await this.skillListingRepository.findById(existing.listingId);
       if (listing && listing.type === "learn" && listing.status === "matched") {
         const hasOtherActiveSession = await this.sessionRepository.exists({

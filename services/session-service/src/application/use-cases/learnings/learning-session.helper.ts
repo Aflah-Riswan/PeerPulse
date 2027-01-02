@@ -11,6 +11,7 @@ import type { IReviewRepository } from "../../interfaces/repositories/review.rep
 import type { ISessionRepository } from "../../interfaces/repositories/session.repository.interface.js";
 import type { ISkillListingRepository } from "../../interfaces/repositories/skill-listing.repository.interface.js";
 import { toSessionWithMentor } from "../../mappers/learning-session.mapper.js";
+import { groupReviewsBySessionId } from "../../mappers/session-booking.mapper.js";
 import type { SortDirection } from "../../types/base-repository.types.js";
 import type {
   GetMySessionsQuery,
@@ -49,9 +50,7 @@ export const addMentorsToSessions = async (
   const mentorById = new Map<string, UserProfileSummary>(
     mentors.map((mentor) => [mentor.id, mentor])
   );
-  const reviewBySessionId = new Map<string, ReviewEntity>(
-    reviews.map((review) => [review.sessionId, review])
-  );
+  const reviewPairBySessionId = groupReviewsBySessionId(reviews as ReviewEntity[]);
   const listingStatusById = new Map<string, SkillListingStatus>(
     listings.map((listing) => [listing.id, listing.status])
   );
@@ -60,7 +59,13 @@ export const addMentorsToSessions = async (
   );
 
   return sessions.map((session) =>
-    toSessionWithMentor(session, mentorById, reviewBySessionId, listingStatusById, listingTypeById)
+    toSessionWithMentor(
+      session,
+      mentorById,
+      reviewPairBySessionId,
+      listingStatusById,
+      listingTypeById
+    )
   );
 };
 

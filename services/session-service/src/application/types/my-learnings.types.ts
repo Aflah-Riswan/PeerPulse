@@ -31,6 +31,7 @@ export interface GetMySessionsQuery {
 
 export interface SessionReviewSummary {
   id: string;
+  reviewerRole?: SessionInitiator;
   rating: number;
   compliments: string[];
   comment: string;
@@ -64,12 +65,14 @@ export interface LearningSessionItem {
   sessionNotes: string;
   assignedAiTopics: AssignedAiTopic[];
   hasReviewed: boolean;
+  hasMentorReviewed: boolean;
   endsAt: Date | null;
   canCompleteNow: boolean;
   createdAt: Date;
   updatedAt: Date;
   mentor: SkillListingCreatorInfo;
   review: SessionReviewSummary | null;
+  mentorReview: SessionReviewSummary | null;
   listingStatus?: SkillListingStatus | null;
   listingType?: SkillListingType | null;
 }

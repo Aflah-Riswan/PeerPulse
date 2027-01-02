@@ -10,6 +10,7 @@ import type { IUserDirectoryGateway } from "../../interfaces/gateways/user-direc
 import type { IReviewRepository } from "../../interfaces/repositories/review.repository.interface.js";
 import type { ISessionRepository } from "../../interfaces/repositories/session.repository.interface.js";
 import type { ISkillListingRepository } from "../../interfaces/repositories/skill-listing.repository.interface.js";
+import { groupReviewsBySessionId } from "../../mappers/session-booking.mapper.js";
 import { toSessionWithStudent } from "../../mappers/teaching-session.mapper.js";
 import type { SortDirection } from "../../types/base-repository.types.js";
 import type {
@@ -49,9 +50,7 @@ export const addStudentsToSessions = async (
   const studentById = new Map<string, UserProfileSummary>(
     students.map((student) => [student.id, student])
   );
-  const reviewBySessionId = new Map<string, ReviewEntity>(
-    reviews.map((review) => [review.sessionId, review])
-  );
+  const reviewPairBySessionId = groupReviewsBySessionId(reviews as ReviewEntity[]);
   const listingStatusById = new Map<string, SkillListingStatus>(
     listings.map((listing) => [listing.id, listing.status])
   );
@@ -63,7 +62,7 @@ export const addStudentsToSessions = async (
     toSessionWithStudent(
       session,
       studentById,
-      reviewBySessionId,
+      reviewPairBySessionId,
       listingStatusById,
       listingTypeById
     )

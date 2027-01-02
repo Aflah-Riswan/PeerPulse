@@ -4,6 +4,7 @@ import { authenticateGatewayUser } from "../middlewares/gateway-auth.middleware.
 import { validateBody, validateParams } from "../middlewares/validate.middleware.js";
 import {
   acceptSessionSchema,
+  assignAiInterviewSchema,
   bookSessionSchema,
   cancelSessionSchema,
   completeSessionSchema,
@@ -11,6 +12,7 @@ import {
   proposalListingIdParamSchema,
   reactivateSessionSchema,
   rejectSessionSchema,
+  reportSessionAbuseSchema,
   sessionIdParamSchema,
   submitSessionReviewSchema,
   updateSessionNotesSchema
@@ -109,6 +111,22 @@ export const createSessionActionRoutes = (controller: ISessionBookingController)
     validateParams(sessionIdParamSchema),
     validateBody(submitSessionReviewSchema),
     controller.submitReview
+  );
+
+  router.post(
+    "/:id/report",
+    authenticateGatewayUser,
+    validateParams(sessionIdParamSchema),
+    validateBody(reportSessionAbuseSchema),
+    controller.reportSessionAbuse
+  );
+
+  router.post(
+    "/:id/assign-ai-interview",
+    authenticateGatewayUser,
+    validateParams(sessionIdParamSchema),
+    validateBody(assignAiInterviewSchema),
+    controller.assignAiInterview
   );
 
   return router;

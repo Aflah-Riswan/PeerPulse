@@ -1,5 +1,6 @@
 import { AppError } from "../../../errors/app.error.js";
 import { IUserDirectoryGateway } from "../../interfaces/gateways/user-directory.gateway.interface.js";
+import { IReviewRepository } from "../../interfaces/repositories/review.repository.interface.js";
 import { ISessionRepository } from "../../interfaces/repositories/session.repository.interface.js";
 import { IJoinLiveRoomUseCase } from "../../interfaces/use-cases/join-live-room.interface.js";
 
@@ -13,7 +14,8 @@ import {
 export class JoinLiveRoomUseCase implements IJoinLiveRoomUseCase {
   constructor(
     private readonly sessionRepository: ISessionRepository,
-    private readonly userDirectoryGateway: IUserDirectoryGateway
+    private readonly userDirectoryGateway: IUserDirectoryGateway,
+    private readonly reviewRepository?: IReviewRepository
   ) {}
   async execute(input: LiveRoomSessionAccessInput): Promise<LiveRoomDetails> {
     const existing = await findAuthorizedRoomSession(
@@ -39,6 +41,12 @@ export class JoinLiveRoomUseCase implements IJoinLiveRoomUseCase {
       currentSession = updated;
     }
 
-    return buildLiveRoomDetails(currentSession, input.userId, this.userDirectoryGateway);
+    return buildLiveRoomDetails(
+      currentSession,
+      input.userId,
+      this.userDirectoryGateway,
+      getLiveRoomJoinWindow(currentSession),
+      this.reviewRepository
+    );
   }
 }
