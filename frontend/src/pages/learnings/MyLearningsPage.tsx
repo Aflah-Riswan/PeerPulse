@@ -38,9 +38,11 @@ import { OwnListingSideCard } from "../../components/skill-exchange/OwnListingSi
 import { PostListingModal } from "../../components/skill-exchange/PostListingModal";
 import { ROUTES } from "../../constants/routes.constants";
 import { useMyLearnings, type LearningsTab } from "../../hooks/useMyLearnings";
+import { useSessionEndClock } from "../../hooks/useSessionEndClock";
 import { useSkillCategories } from "../../hooks/useSkillCategories";
 import type { LearningSessionItem } from "../../types/my-learnings.types";
 import type { SkillListingItem, SkillListingStatus } from "../../types/skill-listing.types";
+import { hasSessionEnded } from "../../utils/schedule.utils";
 
 type ModalState =
   | { mode: "create" }
@@ -94,6 +96,8 @@ export const MyLearningsPage = () => {
     requestPage,
     requestStatus,
   });
+
+  const nowMs = useSessionEndClock(sessions);
 
   const handleCreated = (listing: SkillListingItem) => {
     setNotice(
@@ -453,14 +457,16 @@ export const MyLearningsPage = () => {
                               <Video size={13} />
                               <span>{session.status === "live" ? "Join Live" : "Live Room"}</span>
                             </Link>
-                            <button
-                              type="button"
-                              onClick={() => setCompleteTarget(session)}
-                              className="inline-flex cursor-pointer items-center gap-1 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white shadow-2xs transition hover:bg-emerald-700"
-                            >
-                              <CheckCircle2 size={13} />
-                              <span>Mark Complete</span>
-                            </button>
+                            {hasSessionEnded(session, nowMs) && (
+                              <button
+                                type="button"
+                                onClick={() => setCompleteTarget(session)}
+                                className="inline-flex cursor-pointer items-center gap-1 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white shadow-2xs transition hover:bg-emerald-700"
+                              >
+                                <CheckCircle2 size={13} />
+                                <span>Mark Complete</span>
+                              </button>
+                            )}
                           </>
                         )}
                         <button

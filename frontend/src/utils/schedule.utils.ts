@@ -118,3 +118,35 @@ export const inferSlotFromTime24 = (
   if (hour >= 17 && hour < 20) return "Evening";
   return "Night";
 };
+
+export interface SessionTimingLike {
+  scheduledDate: string;
+  endTime: string;
+  endsAt?: string | null;
+  canCompleteNow?: boolean;
+}
+
+export const getSessionEndTimestamp = (session: SessionTimingLike): number | null => {
+  if (session.endsAt) {
+    const serverMs = Date.parse(session.endsAt);
+    if (!Number.isNaN(serverMs)) return serverMs;
+  }
+
+  const parsedDate = parseIsoDate(session.scheduledDate);
+  const timeMatch = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(session.endTime.trim());
+  if (!parsedDate || !timeMatch) return null;
+
+  parsedDate.setHours(Number(timeMatch[1]), Number(timeMatch[2]), 0, 0);
+  return parsedDate.getTime();
+};
+
+export const hasSessionEnded = (
+  session: SessionTimingLike,
+  nowMs: number = Date.now(),
+): boolean => {
+  const endMs = getSessionEndTimestamp(session);
+  if (endMs !== null) {
+    return nowMs >= endMs;
+  }
+  return Boolean(session.canCompleteNow);
+};

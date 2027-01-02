@@ -59,6 +59,8 @@ export interface BaseSessionItem {
   sessionNotes: string;
   assignedAiTopics: AssignedAiTopic[];
   hasReviewed: boolean;
+  endsAt?: string | null;
+  canCompleteNow?: boolean;
   createdAt: string;
   updatedAt: string;
   review: SessionReviewSummary | null;
@@ -150,6 +152,8 @@ export interface SessionProposalDetails {
   cancelledBy: SessionInitiator | null;
   liveRoomId: string;
   rejectionReason: string | null;
+  endsAt?: string | null;
+  canCompleteNow?: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -200,12 +204,14 @@ export interface SubmittedReviewDetails {
 
 export interface LiveRoomJoinWindow {
   canJoinNow: boolean;
+  canCompleteNow: boolean;
   reason: string | null;
   joinOpensAt: string;
   joinClosesAt: string;
   startsAt: string;
   endsAt: string;
   secondsUntilOpen: number;
+  secondsUntilEnd: number;
 }
 
 export interface LiveRoomDetails {

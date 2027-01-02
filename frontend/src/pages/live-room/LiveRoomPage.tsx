@@ -20,11 +20,12 @@ import { CompleteSessionModal } from "../../components/sessions/CompleteSessionM
 import { SessionNotesModal } from "../../components/sessions/SessionNotesModal";
 import { SubmitReviewModal } from "../../components/sessions/SubmitReviewModal";
 import { ROUTES } from "../../constants/routes.constants";
+import { useSessionEndClock } from "../../hooks/useSessionEndClock";
 import { sessionBookingService } from "../../services/session-booking.service";
 import type { BaseSessionItem, LiveRoomDetails } from "../../types/my-learnings.types";
 import { getErrorMessage } from "../../utils/error.utils";
 import { formatDate, getInitials } from "../../utils/format.utils";
-import { formatTime12h } from "../../utils/schedule.utils";
+import { formatTime12h, hasSessionEnded } from "../../utils/schedule.utils";
 
 const formatCountdown = (totalSeconds: number): string => {
   if (totalSeconds <= 0) return "0s";
@@ -55,6 +56,32 @@ export const LiveRoomPage = () => {
   const [showNotesModal, setShowNotesModal] = useState(false);
   const [showReviewModal, setShowReviewModal] = useState(false);
   const [hasSubmittedReview, setHasSubmittedReview] = useState(false);
+
+  const trackedSessions = roomDetails
+    ? [
+        {
+          scheduledDate: roomDetails.session.scheduledDate,
+          endTime: roomDetails.session.endTime,
+          endsAt: roomDetails.session.endsAt ?? roomDetails.joinWindow.endsAt,
+          status: roomDetails.session.status,
+        },
+      ]
+    : [];
+  const nowMs = useSessionEndClock(trackedSessions);
+  const canCompleteSessionNow = Boolean(
+    roomDetails &&
+    (roomDetails.session.status === "scheduled" || roomDetails.session.status === "live") &&
+    hasSessionEnded(
+      {
+        scheduledDate: roomDetails.session.scheduledDate,
+        endTime: roomDetails.session.endTime,
+        endsAt: roomDetails.session.endsAt ?? roomDetails.joinWindow.endsAt,
+        canCompleteNow:
+          roomDetails.session.canCompleteNow ?? roomDetails.joinWindow.canCompleteNow,
+      },
+      nowMs,
+    ),
+  );
 
   const effectiveError = !sessionId ? "Missing session ID." : error;
   const effectiveLoading = Boolean(sessionId) && isLoading;
@@ -341,7 +368,9 @@ export const LiveRoomPage = () => {
                   <Clock size={26} />
                 </div>
                 <div>
-                  <h2 className="text-lg font-extrabold text-slate-900">Waiting Room</h2>
+                  <h2 className="text-lg font-extrabold text-slate-900">
+                    {canCompleteSessionNow ? "Session Time Completed" : "Waiting Room"}
+                  </h2>
                   <p className="mt-1 max-w-md text-sm font-medium text-slate-600">
                     {roomDetails.joinWindow.reason}
                   </p>
@@ -350,6 +379,16 @@ export const LiveRoomPage = () => {
                   <div className="rounded-xl border border-indigo-200 bg-indigo-50 px-5 py-2.5 text-sm font-extrabold text-indigo-700">
                     Opens in {formatCountdown(secondsLeft)}
                   </div>
+                )}
+                {canCompleteSessionNow && (
+                  <button
+                    type="button"
+                    onClick={() => setShowCompleteModal(true)}
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-emerald-600 px-5 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-emerald-700"
+                  >
+                    <CheckCircle2 size={14} />
+                    <span>Mark Complete</span>
+                  </button>
                 )}
               </div>
             ) : roomDetails.session.status === "scheduled" ? (
@@ -406,14 +445,23 @@ export const LiveRoomPage = () => {
                     <FileText size={14} />
                     <span>Session Notes</span>
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => setShowCompleteModal(true)}
-                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white transition hover:bg-emerald-700"
-                  >
-                    <CheckCircle2 size={14} />
-                    <span>End &amp; Complete Session</span>
-                  </button>
+                  {canCompleteSessionNow ? (
+                    <button
+                      type="button"
+                      onClick={() => setShowCompleteModal(true)}
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white transition hover:bg-emerald-700"
+                    >
+                      <CheckCircle2 size={14} />
+                      <span>End &amp; Complete Session</span>
+                    </button>
+                  ) : (
+                    <span className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800/80 px-3.5 py-2 text-xs font-semibold text-slate-300">
+                      <Clock size={13} className="text-indigo-400" />
+                      <span>
+                        Mark Complete unlocks after {formatTime12h(roomDetails.session.endTime)}
+                      </span>
+                    </span>
+                  )}
                 </div>
               </div>
             )}
