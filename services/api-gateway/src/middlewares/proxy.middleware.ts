@@ -61,6 +61,11 @@ export const createServiceProxy = ({
           proxyReq.setHeader("x-gateway-secret", env.GATEWAY_INTERNAL_SECRET);
         }
       },
+      proxyReqWs: (proxyReq) => {
+        if (env.GATEWAY_INTERNAL_SECRET) {
+          proxyReq.setHeader("x-gateway-secret", env.GATEWAY_INTERNAL_SECRET);
+        }
+      },
       proxyRes: (proxyRes) => {
         for (const header of CORS_RESPONSE_HEADERS) {
           delete proxyRes.headers[header];

@@ -241,7 +241,7 @@ const submitSessionReviewUseCase = new SubmitSessionReviewUseCase(
   { run: runInTransaction }
 );
 
-const joinLiveRoomUseCase = new JoinLiveRoomUseCase(sessionRepository, userGrpcClient);
+export const joinLiveRoomUseCase = new JoinLiveRoomUseCase(sessionRepository, userGrpcClient);
 const getLiveRoomDetailsUseCase = new GetLiveRoomDetailsUseCase(sessionRepository, userGrpcClient);
 export const sessionBookingController = new SessionBookingController(
   bookSessionUseCase,
