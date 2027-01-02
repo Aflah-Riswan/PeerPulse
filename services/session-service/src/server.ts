@@ -1,5 +1,10 @@
+import { createServer } from "node:http";
 import app from "./app.js";
-import { skillListingRepository, userGrpcClient } from "./container/session.container.js";
+import {
+  joinLiveRoomUseCase,
+  skillListingRepository,
+  userGrpcClient
+} from "./container/session.container.js";
 import { env } from "./infrastructure/config/env.js";
 import { connectDatabase, disconnectDatabase } from "./infrastructure/database/prisma.js";
 import {
@@ -7,6 +12,7 @@ import {
   esClient,
   syncExistingListingsToSearchIndex
 } from "./infrastructure/elasticsearch/elasticsearch.js";
+import { attachLiveRoomSocketServer } from "./infrastructure/websocket/live-room.socket.js";
 
 const initializeElasticsearch = async (): Promise<void> => {
   try {
@@ -21,13 +27,17 @@ const startServer = async (): Promise<void> => {
   await connectDatabase();
   await initializeElasticsearch();
 
-  const server = app.listen(env.PORT, () => {
+  const httpServer = createServer(app);
+  const io = attachLiveRoomSocketServer(httpServer, joinLiveRoomUseCase, userGrpcClient);
+
+  httpServer.listen(env.PORT, () => {
     console.log(`Session service running on port ${env.PORT}`);
   });
 
   const shutdown = async (): Promise<void> => {
     console.log("Shutting down session service...");
-    server.close();
+    await io.close();
+    httpServer.close();
     userGrpcClient.close();
     await esClient.close().catch(() => {});
     await disconnectDatabase().catch(() => {});
