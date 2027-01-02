@@ -14,7 +14,7 @@ import {
   Video,
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { AppLayout } from "../../components/layouts/AppLayout";
 import { CompleteSessionModal } from "../../components/sessions/CompleteSessionModal";
 import { SessionNotesModal } from "../../components/sessions/SessionNotesModal";
@@ -22,10 +22,11 @@ import { SubmitReviewModal } from "../../components/sessions/SubmitReviewModal";
 import { ROUTES } from "../../constants/routes.constants";
 import { useSessionEndClock } from "../../hooks/useSessionEndClock";
 import { sessionBookingService } from "../../services/session-booking.service";
-import type { BaseSessionItem, LiveRoomDetails } from "../../types/my-learnings.types";
+import type { LiveRoomDetails } from "../../types/my-learnings.types";
 import { getErrorMessage } from "../../utils/error.utils";
 import { formatDate, getInitials } from "../../utils/format.utils";
-import { formatTime12h, hasSessionEnded } from "../../utils/schedule.utils";
+import { canCompleteLiveSession, toLiveModalSession } from "../../utils/live-room.utils";
+import { formatTime12h } from "../../utils/schedule.utils";
 
 const formatCountdown = (totalSeconds: number): string => {
   if (totalSeconds <= 0) return "0s";
@@ -43,6 +44,7 @@ const formatCountdown = (totalSeconds: number): string => {
 
 export const LiveRoomPage = () => {
   const { sessionId = "" } = useParams<{ sessionId: string }>();
+  const navigate = useNavigate();
 
   const [roomDetails, setRoomDetails] = useState<LiveRoomDetails | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -57,31 +59,19 @@ export const LiveRoomPage = () => {
   const [showReviewModal, setShowReviewModal] = useState(false);
   const [hasSubmittedReview, setHasSubmittedReview] = useState(false);
 
-  const trackedSessions = roomDetails
-    ? [
-        {
-          scheduledDate: roomDetails.session.scheduledDate,
-          endTime: roomDetails.session.endTime,
-          endsAt: roomDetails.session.endsAt ?? roomDetails.joinWindow.endsAt,
-          status: roomDetails.session.status,
-        },
-      ]
-    : [];
-  const nowMs = useSessionEndClock(trackedSessions);
-  const canCompleteSessionNow = Boolean(
-    roomDetails &&
-    (roomDetails.session.status === "scheduled" || roomDetails.session.status === "live") &&
-    hasSessionEnded(
-      {
-        scheduledDate: roomDetails.session.scheduledDate,
-        endTime: roomDetails.session.endTime,
-        endsAt: roomDetails.session.endsAt ?? roomDetails.joinWindow.endsAt,
-        canCompleteNow:
-          roomDetails.session.canCompleteNow ?? roomDetails.joinWindow.canCompleteNow,
-      },
-      nowMs,
-    ),
+  const nowMs = useSessionEndClock(
+    roomDetails
+      ? [
+          {
+            scheduledDate: roomDetails.session.scheduledDate,
+            endTime: roomDetails.session.endTime,
+            endsAt: roomDetails.session.endsAt ?? roomDetails.joinWindow.endsAt,
+            status: roomDetails.session.status,
+          },
+        ]
+      : [],
   );
+  const canCompleteSessionNow = canCompleteLiveSession(roomDetails, nowMs);
 
   const effectiveError = !sessionId ? "Missing session ID." : error;
   const effectiveLoading = Boolean(sessionId) && isLoading;
@@ -193,7 +183,7 @@ export const LiveRoomPage = () => {
       const joined = await sessionBookingService.joinLiveRoom(sessionId);
       setRoomDetails(joined);
       setSecondsLeft(joined.joinWindow.secondsUntilOpen);
-      setNotice("You are now inside the active live room.");
+      navigate(`/live-session/${sessionId}`);
     } catch (err) {
       setJoinError(getErrorMessage(err, "Unable to enter the live room."));
     } finally {
@@ -207,17 +197,7 @@ export const LiveRoomPage = () => {
     roomDetails?.viewerRole === "mentor" ? "Back to My Teachings" : "Back to My Learnings";
   const peerRoleLabel = roomDetails?.viewerRole === "mentor" ? "Student" : "Mentor";
 
-  const modalSession: BaseSessionItem | null = roomDetails
-    ? {
-        ...roomDetails.session,
-        recordingUrl: null,
-        actualStartedAt: null,
-        actualEndedAt: null,
-        assignedAiTopics: [],
-        hasReviewed: hasSubmittedReview,
-        review: null,
-      }
-    : null;
+  const modalSession = toLiveModalSession(roomDetails, hasSubmittedReview);
 
   return (
     <AppLayout>
@@ -425,15 +405,22 @@ export const LiveRoomPage = () => {
                   </span>
                 </div>
 
-                <div className="flex min-h-[200px] flex-col items-center justify-center gap-3 rounded-xl border border-slate-700 bg-slate-800/70 p-6 text-center">
+                <div className="flex min-h-[160px] flex-col items-center justify-center gap-4 rounded-xl border border-slate-700 bg-slate-800/70 p-6 text-center">
                   <Video size={34} className="text-indigo-400" />
                   <h2 className="text-base font-bold text-white">
-                    1-on-1 Room Active with {roomDetails.peer.fullName}
+                    Live Session Active with {roomDetails.peer.fullName}
                   </h2>
                   <p className="max-w-md text-xs leading-relaxed text-slate-300">
-                    Phase 1 room verification and live status transition succeeded. WebRTC video,
-                    screen sharing, and Socket.IO in-room chat will connect here in Phase 2.
+                    Your 1-on-1 room is live now. Open the dedicated full-screen live session
+                    workspace for WebRTC video, screen sharing, and live chat.
                   </p>
+                  <Link
+                    to={`/live-session/${roomDetails.session.id}`}
+                    className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-2.5 text-xs font-bold text-white shadow-md shadow-indigo-500/25 transition hover:bg-indigo-700"
+                  >
+                    <Video size={14} />
+                    <span>Open Live Session</span>
+                  </Link>
                 </div>
 
                 <div className="flex flex-wrap items-center justify-end gap-3 border-t border-slate-800 pt-4">

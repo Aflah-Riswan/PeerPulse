@@ -451,7 +451,11 @@ export const MyLearningsPage = () => {
                         {(session.status === "scheduled" || session.status === "live") && (
                           <>
                             <Link
-                              to={`/live-room/${session.id}`}
+                              to={
+                                session.status === "live"
+                                  ? `/live-session/${session.id}`
+                                  : `/live-room/${session.id}`
+                              }
                               className="inline-flex items-center gap-1 rounded-xl bg-indigo-600 px-3 py-1.5 text-xs font-bold text-white shadow-2xs transition hover:bg-indigo-700"
                             >
                               <Video size={13} />
