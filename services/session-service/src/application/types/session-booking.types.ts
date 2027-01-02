@@ -96,6 +96,8 @@ export interface SessionProposalDetails {
   cancelledBy: SessionInitiator | null;
   liveRoomId: string;
   rejectionReason: string | null;
+  endsAt: Date | null;
+  canCompleteNow: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -154,12 +156,14 @@ export interface LiveRoomSessionAccessInput {
 
 export interface LiveRoomJoinWindow {
   canJoinNow: boolean;
+  canCompleteNow: boolean;
   reason: string | null;
   joinOpensAt: Date;
   joinClosesAt: Date;
   startsAt: Date;
   endsAt: Date;
   secondsUntilOpen: number;
+  secondsUntilEnd: number;
 }
 
 export interface LiveRoomDetails {

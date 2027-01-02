@@ -12,6 +12,7 @@ import type {
   SessionProposalDetails
 } from "../../types/session-booking.types.js";
 import { syncListingToSearchSafe } from "../skill-listings/skill-listing-filter.helper.js";
+import { getSessionCompletionWindow } from "./live-room-window.helper.js";
 
 export class CompleteSessionUseCase implements ICompleteSessionUseCase {
   constructor(
@@ -34,6 +35,16 @@ export class CompleteSessionUseCase implements ICompleteSessionUseCase {
 
     if (existing.status !== "scheduled" && existing.status !== "live") {
       throw new AppError("Only scheduled or live sessions can be marked as completed", 400);
+    }
+
+    const completionWindow = getSessionCompletionWindow(existing);
+    if (!completionWindow.canCompleteNow) {
+      throw new AppError(
+        completionWindow.endsAt
+          ? `Session can only be marked as completed after its scheduled end time (${existing.scheduledDate} ${existing.endTime})`
+          : "Session schedule end time is invalid",
+        400
+      );
     }
 
     const cleanNotes = input.sessionNotes?.trim();

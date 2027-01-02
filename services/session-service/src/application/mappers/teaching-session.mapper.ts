@@ -6,6 +6,7 @@ import type {
 } from "../../domain/types/session-domain.types.js";
 import type { TeachingAppreciationItem, TeachingSessionItem } from "../types/my-teachings.types.js";
 import type { UserProfileSummary } from "../types/user-directory.types.js";
+import { getSessionCompletionWindow } from "../use-cases/sessions/live-room-window.helper.js";
 import { defaultCreatorInfo, toCreatorInfo } from "./skill-listing.mapper.js";
 
 export const toSessionWithStudent = (
@@ -17,6 +18,7 @@ export const toSessionWithStudent = (
 ): TeachingSessionItem => {
   const student = studentById.get(session.studentId);
   const review = reviewBySessionId.get(session.id);
+  const completionWindow = getSessionCompletionWindow(session);
 
   return {
     id: session.id,
@@ -45,6 +47,8 @@ export const toSessionWithStudent = (
     sessionNotes: session.sessionNotes,
     assignedAiTopics: session.assignedAiTopics,
     hasReviewed: session.hasReviewed,
+    endsAt: completionWindow.endsAt,
+    canCompleteNow: completionWindow.canCompleteNow,
     createdAt: session.createdAt,
     updatedAt: session.updatedAt,
     student: student ? toCreatorInfo(student) : defaultCreatorInfo(session.studentId),
