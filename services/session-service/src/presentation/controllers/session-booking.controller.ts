@@ -19,6 +19,8 @@ import type {
 } from "../../application/types/session-booking.types.js";
 import { AppError } from "../../errors/app.error.js";
 import type { ISessionBookingController } from "../interfaces/session-booking.controller.interface.js";
+import { IJoinLiveRoomUseCase } from "../../application/interfaces/use-cases/join-live-room.interface.js";
+import { IGetLiveRoomDetailsUseCase } from "../../application/interfaces/use-cases/get-liveroom-details.interface.js";
 
 export class SessionBookingController implements ISessionBookingController {
   constructor(
@@ -30,7 +32,9 @@ export class SessionBookingController implements ISessionBookingController {
     private readonly reactivateCancelledSessionUseCase: IReactivateCancelledSessionUseCase,
     private readonly completeSessionUseCase: ICompleteSessionUseCase,
     private readonly updateSessionNotesUseCase: IUpdateSessionNotesUseCase,
-    private readonly submitSessionReviewUseCase: ISubmitSessionReviewUseCase
+    private readonly submitSessionReviewUseCase: ISubmitSessionReviewUseCase,
+    private readonly joinLiveRoomUseCase: IJoinLiveRoomUseCase,
+    private readonly getLiveRoomDetailsUseCase: IGetLiveRoomDetailsUseCase
   ) {}
 
   private getUserId(req: Request): string {
@@ -218,6 +222,41 @@ export class SessionBookingController implements ISessionBookingController {
         success: true,
         message: "Review submitted successfully",
         data: review
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+  getLiveRoomDetails = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const { id } = req.validatedParams as { id: string };
+      const details = await this.getLiveRoomDetailsUseCase.execute({
+        sessionId: id,
+        userId: this.getUserId(req)
+      });
+
+      res.status(200).json({
+        success: true,
+        message: "Live room details fetched successfully",
+        data: details
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  joinLiveRoom = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const { id } = req.validatedParams as { id: string };
+      const details = await this.joinLiveRoomUseCase.execute({
+        sessionId: id,
+        userId: this.getUserId(req)
+      });
+
+      res.status(200).json({
+        success: true,
+        message: "Joined live room successfully",
+        data: details
       });
     } catch (error) {
       next(error);

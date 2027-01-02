@@ -41,6 +41,20 @@ export const createListingProposalRoutes = (controller: ISessionBookingControlle
 export const createSessionActionRoutes = (controller: ISessionBookingController): Router => {
   const router = Router();
 
+  router.get(
+    "/:id/room",
+    authenticateGatewayUser,
+    validateParams(sessionIdParamSchema),
+    controller.getLiveRoomDetails
+  );
+
+  router.post(
+    "/:id/join",
+    authenticateGatewayUser,
+    validateParams(sessionIdParamSchema),
+    controller.joinLiveRoom
+  );
+
   router.patch(
     "/:id/accept",
     authenticateGatewayUser,
