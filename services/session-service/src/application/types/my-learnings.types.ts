@@ -64,6 +64,8 @@ export interface LearningSessionItem {
   sessionNotes: string;
   assignedAiTopics: AssignedAiTopic[];
   hasReviewed: boolean;
+  endsAt: Date | null;
+  canCompleteNow: boolean;
   createdAt: Date;
   updatedAt: Date;
   mentor: SkillListingCreatorInfo;

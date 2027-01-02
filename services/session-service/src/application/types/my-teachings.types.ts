@@ -59,6 +59,8 @@ export interface TeachingSessionItem {
   sessionNotes: string;
   assignedAiTopics: AssignedAiTopic[];
   hasReviewed: boolean;
+  endsAt: Date | null;
+  canCompleteNow: boolean;
   createdAt: Date;
   updatedAt: Date;
   student: SkillListingCreatorInfo;
